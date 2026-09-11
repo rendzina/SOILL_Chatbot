@@ -23,6 +23,10 @@ const STARTER_PROMPTS = [
     label: "Applying for funding",
     text: "What guidance exists for applicants interested in Mission Soil Living Lab funding?",
   },
+  {
+    label: "Support at a glance",
+    text: "Summarise SOILL support from start to scale in a table of stages, what is offered, and who it is for.",
+  },
 ];
 
 const messagesEl = document.getElementById("messages");
@@ -818,7 +822,17 @@ function appendMessage(role, content, sources, suggestedQuestions) {
   }
 
   messagesEl.appendChild(div);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  if (role === "assistant") {
+    scrollToMessageStart(div);
+  } else {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+}
+
+function scrollToMessageStart(messageEl) {
+  const containerTop = messagesEl.getBoundingClientRect().top;
+  const messageTop = messageEl.getBoundingClientRect().top;
+  messagesEl.scrollTop += messageTop - containerTop;
 }
 
 function hideWelcome() {
