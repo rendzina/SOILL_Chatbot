@@ -312,6 +312,62 @@ def insert_conversation(doc: Dict[str, Any]) -> int:
     return int(row["id"]) if row else 0
 
 
+def ensure_feedback_columns() -> None:
+    """Add the feedback columns to the conversations table if missing (idempotent)."""
+    table = sql.Identifier(cfg.SOILL_CONVERSATIONS_TABLE)
+    conn = get_connection()
+    try:
+        for column, column_type in (("feedback", "SMALLINT"), ("feedback_at", "TIMESTAMPTZ")):
+            conn.execute(
+                sql.SQL("ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {type}").format(
+                    table=table,
+                    column=sql.Identifier(column),
+                    type=sql.SQL(column_type),
+                )
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def update_conversation_feedback(
+    conversation_id: int,
+    session_id: str,
+    rating: Optional[int],
+) -> bool:
+    """
+    Store a helpful (1) or not helpful (-1) rating, or clear it (None).
+
+    The session ID must match the row, so one visitor cannot rate another's answers.
+    Returns False when no matching row exists.
+    """
+    table = sql.Identifier(cfg.SOILL_CONVERSATIONS_TABLE)
+    query = sql.SQL(
+        """
+        UPDATE {table}
+        SET feedback = %(rating)s,
+            feedback_at = %(rated_at)s
+        WHERE id = %(id)s AND session_id = %(session_id)s
+        """
+    ).format(table=table)
+    params = {
+        "rating": rating,
+        "rated_at": datetime.now(timezone.utc) if rating is not None else None,
+        "id": conversation_id,
+        "session_id": session_id,
+    }
+    conn = get_connection()
+    try:
+        cur = conn.execute(query, params)
+        updated = int(cur.rowcount or 0) > 0
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return updated
+
+
 def delete_conversations_older_than(days: int) -> int:
     """Delete conversation rows older than ``days``. Returns rows deleted."""
     if days <= 0:

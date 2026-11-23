@@ -7,15 +7,18 @@ Chat API routes.
 from __future__ import annotations
 
 import uuid
-from typing import Optional
+import logging
+from typing import Literal, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from soill import config as cfg
-from soill.conversation_log import fetch_recent_turns
+from soill.conversation_log import fetch_recent_turns, record_feedback
 from soill.services import ChatService, ChatSource
 from soill.user_identity import metadata_from_environ
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -47,6 +50,17 @@ class ChatResponseBody(BaseModel):
     session_id: str
     suggested_questions: list[str] = Field(default_factory=list)
     error: Optional[str] = None
+    message_id: Optional[int] = None
+
+
+class FeedbackRequest(BaseModel):
+    session_id: str = Field(..., min_length=1)
+    message_id: int = Field(..., ge=1)
+    rating: Literal["up", "down", "none"]
+
+
+class FeedbackResponseBody(BaseModel):
+    ok: bool = True
 
 
 def _to_source_response(source: ChatSource) -> ChatSourceResponse:
@@ -103,4 +117,23 @@ async def chat(request: Request, body: ChatRequest) -> ChatResponseBody:
         session_id=session_id,
         suggested_questions=response.suggested_questions or [],
         error=response.error,
+        message_id=response.message_id,
     )
+
+
+@router.post("/feedback", response_model=FeedbackResponseBody)
+async def feedback(body: FeedbackRequest) -> FeedbackResponseBody:
+    """
+    Record a helpful / not helpful rating for one answer.
+
+    Deliberately ``async def`` like ``/chat``: the shared database connection is
+    then only used from the event loop thread.
+    """
+    try:
+        found = record_feedback(body.message_id, body.session_id.strip(), body.rating)
+    except Exception as exc:
+        logger.error("Failed to save feedback: %s", exc, exc_info=True)
+        raise HTTPException(status_code=503, detail="Feedback could not be saved.") from exc
+    if not found:
+        raise HTTPException(status_code=404, detail="Answer not found for this session.")
+    return FeedbackResponseBody()

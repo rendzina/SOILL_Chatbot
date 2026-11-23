@@ -21,7 +21,7 @@ For a public project website (e.g. soill2030.eu), use the **FastAPI** service an
 |------|---------|
 | [`packages/soill/`](packages/soill/) | Shared library (chunking, embeddings, RAG, `ChatService`, Postgres store, logging, OCR) |
 | [`apps/chatbot/`](apps/chatbot/) | Chainlit web app (Render: team testing / prototypes) |
-| [`apps/api/`](apps/api/) | FastAPI HTTP API (`POST /api/chat`) and Docker image for Render |
+| [`apps/api/`](apps/api/) | FastAPI HTTP API (`POST /api/chat`, `POST /api/feedback`) and Docker image for Render |
 | [`web/`](web/) | HTML/JS test clients, integration demos, and SOILL2030 site mock |
 | [`web/soill2030-demo/`](web/soill2030-demo/) | Polished mock of soill2030.eu with floating chat widget |
 | [`documents/`](documents/) | Deployment, architectural approach, OCR workflow, local UI testing |
@@ -192,7 +192,7 @@ See [`.env.example`](.env.example). Key settings:
 
 ## Privacy and logging
 
-When `LOG_CONVERSATIONS=true`, each question and answer is stored in `soill_conversations` with a random `thread_id` / `session_id`. IP addresses, user-agent strings, and visitor fingerprints derived from connection details are **not** stored. Rows older than `CONVERSATION_RETENTION_DAYS` (default 365) are deleted on API startup and via `uv run soill-purge-conversations`. See [`web/privacy.html`](web/privacy.html).
+When `LOG_CONVERSATIONS=true`, each question and answer is stored in `soill_conversations` with a random `thread_id` / `session_id`. IP addresses, user-agent strings, and visitor fingerprints derived from connection details are **not** stored. Visitors can rate each answer helpful or not helpful; the rating is saved on the same row (`feedback`: `1` helpful, `-1` not helpful, empty if unrated; `feedback_at` is the time) via `POST /api/feedback`. The API adds these columns on startup if they are missing (`sql/003_conversation_feedback.sql`). Rows older than `CONVERSATION_RETENTION_DAYS` (default 365) are deleted on API startup and via `uv run soill-purge-conversations`. See [`web/privacy.html`](web/privacy.html).
 
 ## Architecture
 

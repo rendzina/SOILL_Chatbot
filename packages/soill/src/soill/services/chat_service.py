@@ -41,6 +41,7 @@ class ChatResponse:
     top_k: int
     suggested_questions: list[str] | None = None
     error: str | None = None
+    message_id: int | None = None  # Conversation row ID, used to attach feedback.
 
 
 def _source_ref_to_chat_source(source: SourceRef) -> ChatSource:
@@ -100,7 +101,7 @@ class ChatService:
         cited = sources_cited_in_answer(answer_text, result.sources)
         chat_sources = [_source_ref_to_chat_source(s) for s in cited]
 
-        log_interaction(
+        message_id = log_interaction(
             question=text,
             answer=answer_text,
             cited_sources_count=len(chat_sources),
@@ -112,4 +113,5 @@ class ChatService:
             sources=chat_sources,
             top_k=result.top_k,
             suggested_questions=suggested,
+            message_id=message_id,
         )

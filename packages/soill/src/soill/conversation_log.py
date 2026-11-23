@@ -44,12 +44,16 @@ def log_interaction(
     cited_sources_count: int = 0,
     rag_top_k: Optional[int] = None,
     client: Union[ClientMetadata, dict[str, Any], None] = None,
-) -> None:
-    """Insert one row per question. Does not raise: failures are logged only."""
+) -> Optional[int]:
+    """
+    Insert one row per question and return its ID (None if not logged).
+
+    Does not raise: failures are logged only.
+    """
     if not cfg.LOG_CONVERSATIONS:
-        return
+        return None
     if not question.strip():
-        return
+        return None
 
     meta = coerce_client_metadata(client)
     doc: dict[str, Any] = {
@@ -78,6 +82,7 @@ def log_interaction(
             row_id,
             meta.thread_id,
         )
+        return row_id or None
     except Exception as exc:
         logger.error(
             "Failed to log conversation to %s: %s",
@@ -85,6 +90,26 @@ def log_interaction(
             exc,
             exc_info=True,
         )
+        return None
+
+
+_FEEDBACK_RATINGS: dict[str, Optional[int]] = {"up": 1, "down": -1, "none": None}
+
+
+def record_feedback(conversation_id: int, session_id: str, rating: str) -> bool:
+    """
+    Save a helpful ("up"), not helpful ("down") or cleared ("none") rating.
+
+    Returns False if the answer cannot be found for this session. Database
+    errors are raised so the caller can tell the user the rating was not saved.
+    """
+    if rating not in _FEEDBACK_RATINGS:
+        raise ValueError(f"Unknown rating: {rating!r}")
+    return store_pg.update_conversation_feedback(
+        conversation_id,
+        session_id,
+        _FEEDBACK_RATINGS[rating],
+    )
 
 
 def purge_expired_conversations(retention_days: Optional[int] = None) -> int:

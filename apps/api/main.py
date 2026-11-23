@@ -56,7 +56,13 @@ _extra_origins = [
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Run retention purge once on startup (Render has no built-in cron)."""
+    """Prepare the feedback columns and run the retention purge once on startup."""
+    try:
+        from soill import store_pg
+
+        store_pg.ensure_feedback_columns()
+    except Exception as exc:
+        logger.warning("Feedback columns check skipped: %s", exc)
     try:
         from soill.conversation_log import purge_expired_conversations
 

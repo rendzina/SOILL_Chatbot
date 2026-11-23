@@ -3,12 +3,31 @@
  *
  * **Created:** 07-06-2026 (UK style).
  * **Updated:** 10-06-2026 — welcome screen, starter prompts, source panel.
+ * **Updated:** 23-11-2026 — "Try again" after a failed request; helpful / not helpful feedback.
  */
 
 const SESSION_KEY = "soill_chat_session_id";
 const params = new URLSearchParams(window.location.search);
 const configuredApi = typeof window.SOILL_CHAT_API === "string" ? window.SOILL_CHAT_API : "";
 const apiBase = (params.get("api") || configuredApi || window.location.origin).replace(/\/$/, "");
+
+const REQUEST_TIMEOUT_MS = 60000;
+const CONNECTION_LOST_TEXT = "Connection lost. Please try again.";
+const BUSY_TEXT = "The service is busy. Please wait a moment and try again.";
+const GENERIC_ERROR_TEXT = "Something went wrong. Please try again.";
+
+const THUMB_UP_ICON =
+  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+const THUMB_DOWN_ICON =
+  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
+
+class HttpError extends Error {
+  constructor(status, detail) {
+    super(`HTTP ${status}: ${detail}`);
+    this.name = "HttpError";
+    this.status = status;
+  }
+}
 
 const STARTER_PROMPTS = [
   {
@@ -748,7 +767,111 @@ function appendStatusMessage(text) {
   return div;
 }
 
-function appendMessage(role, content, sources, suggestedQuestions) {
+function createFeedbackButton(iconHtml, label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "message__action feedback__button";
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", "false");
+  button.title = label;
+  button.innerHTML = iconHtml;
+  return button;
+}
+
+function buildFeedbackControls(messageId, sessionId) {
+  const group = document.createElement("div");
+  group.className = "feedback";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Rate this answer");
+
+  const label = document.createElement("span");
+  label.className = "feedback__label";
+  label.textContent = "Was this helpful?";
+
+  const upBtn = createFeedbackButton(THUMB_UP_ICON, "Helpful");
+  const downBtn = createFeedbackButton(THUMB_DOWN_ICON, "Not helpful");
+
+  const note = document.createElement("span");
+  note.className = "feedback__note";
+  note.setAttribute("role", "status");
+
+  let current = "none";
+  let busy = false;
+
+  function showRating(rating) {
+    upBtn.setAttribute("aria-pressed", String(rating === "up"));
+    downBtn.setAttribute("aria-pressed", String(rating === "down"));
+  }
+
+  async function choose(clicked) {
+    if (busy) {
+      return;
+    }
+    // Pressing the selected thumb again clears the rating.
+    const next = current === clicked ? "none" : clicked;
+    busy = true;
+    upBtn.disabled = true;
+    downBtn.disabled = true;
+    try {
+      const response = await fetch(`${apiBase}/api/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          message_id: messageId,
+          rating: next,
+        }),
+      });
+      if (!response.ok) {
+        throw new HttpError(response.status, "feedback not saved");
+      }
+      current = next;
+      showRating(current);
+      note.textContent = next === "none" ? "" : "Thank you for your feedback.";
+    } catch (_err) {
+      note.textContent = "Feedback not sent. Please try again.";
+    } finally {
+      busy = false;
+      upBtn.disabled = false;
+      downBtn.disabled = false;
+    }
+  }
+
+  upBtn.addEventListener("click", () => choose("up"));
+  downBtn.addEventListener("click", () => choose("down"));
+
+  group.append(label, upBtn, downBtn, note);
+  return group;
+}
+
+function appendErrorMessage(text, message) {
+  hideWelcome();
+
+  const div = document.createElement("article");
+  div.className = "message error";
+  div.setAttribute("role", "alert");
+
+  const textEl = document.createElement("p");
+  textEl.className = "message__error-text";
+  textEl.textContent = text;
+
+  const retryBtn = document.createElement("button");
+  retryBtn.type = "button";
+  retryBtn.className = "message__retry";
+  retryBtn.textContent = "Try again";
+  retryBtn.addEventListener("click", () => {
+    if (!submitBtn.disabled) {
+      sendMessage(message);
+    }
+  });
+
+  div.append(textEl, retryBtn);
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  retryBtn.focus({ preventScroll: true });
+}
+
+function appendMessage(role, content, sources, suggestedQuestions, messageId) {
   hideWelcome();
 
   const div = document.createElement("article");
@@ -805,6 +928,10 @@ function appendMessage(role, content, sources, suggestedQuestions) {
       toggleReadAloud(content, readBtn);
     });
 
+    const feedbackSessionId = getSessionId();
+    if (messageId && feedbackSessionId) {
+      actions.appendChild(buildFeedbackControls(messageId, feedbackSessionId));
+    }
     actions.append(copyBtn, readBtn);
     div.appendChild(actions);
 
@@ -877,20 +1004,27 @@ async function sendMessage(message) {
     payload.session_id = sessionId;
   }
 
+  // A new attempt (including "Try again") replaces any earlier error message.
+  messagesEl.querySelectorAll(".message.error").forEach((el) => el.remove());
+
   submitBtn.disabled = true;
   setStatus("Connecting to SOILL knowledge base…");
   const pendingStatus = appendStatusMessage("Searching project documents…");
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${apiBase}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
 
     if (!response.ok) {
       const detail = await response.text();
-      throw new Error(`HTTP ${response.status}: ${detail}`);
+      throw new HttpError(response.status, detail);
     }
 
     const data = await response.json();
@@ -898,13 +1032,17 @@ async function sendMessage(message) {
     setSessionId(data.session_id);
 
     if (data.error) {
-      appendMessage("error", data.answer || data.error);
+      console.error("Chat error:", data.error);
+      const busy = /429|rate limit|too many requests/i.test(data.error);
+      appendErrorMessage(busy ? BUSY_TEXT : GENERIC_ERROR_TEXT, message);
+      setStatus("Request failed. Use Try again to resend your question.");
     } else {
       appendMessage(
         "assistant",
         data.answer,
         data.sources,
-        data.suggested_questions
+        data.suggested_questions,
+        data.message_id
       );
       const publicCount = (data.sources || []).filter((s) => s.public_url).length;
       let statusText = data.sources?.length
@@ -917,11 +1055,24 @@ async function sendMessage(message) {
     }
   } catch (err) {
     pendingStatus.remove();
-    appendMessage("error", err.message || String(err));
-    setStatus("Request failed.");
+    console.error("Chat request failed:", err);
+    // Network failures, timeouts and gateway errors all mean the connection was lost.
+    const connectionLost =
+      err.name === "AbortError" ||
+      err instanceof TypeError ||
+      (err instanceof HttpError && [502, 503, 504].includes(err.status));
+    const busy = err instanceof HttpError && err.status === 429;
+    appendErrorMessage(
+      connectionLost ? CONNECTION_LOST_TEXT : busy ? BUSY_TEXT : GENERIC_ERROR_TEXT,
+      message
+    );
+    setStatus("Request failed. Use Try again to resend your question.");
   } finally {
+    window.clearTimeout(timeoutId);
     submitBtn.disabled = false;
-    inputEl.focus();
+    if (!messagesEl.querySelector(".message.error")) {
+      inputEl.focus();
+    }
   }
 }
 
