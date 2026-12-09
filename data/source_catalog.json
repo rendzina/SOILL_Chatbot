@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_utc": "2026-12-09T11:23:28.871338+00:00",
+  "updated_utc": "2026-12-09T20:56:31.355999+00:00",
   "notes": "GENERATED from data/kb_register.csv by `uv run soill-kb-register`. Edit the register, not this file. Then run `uv run soill-source-catalog`.",
   "sources": {
     "Acronyms and definitions.docx": {
@@ -30,6 +30,12 @@
     "Mission Soil Living Labs – Wave 1 and Wave 2/SOILL_LivingLab_Narratives.txt": {
       "kb_id": "SOILL-KB-0005",
       "title": "SOILL Living Lab narratives – Wave 1 & Wave 2",
+      "is_public": false,
+      "public_url": null
+    },
+    "Mission Soil Living Labs – Wave 1 and Wave 2/SOILL_Living_Labs_Roster.txt": {
+      "kb_id": "SOILL-KB-0076",
+      "title": "Mission Soil Living Labs Roster (Wave 1 and Wave 2)",
       "is_public": false,
       "public_url": null
     },

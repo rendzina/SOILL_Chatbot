@@ -41,6 +41,7 @@ data/*
 !data/source_catalog.json
 !data/kb_register.csv
 !data/kb_changelog.csv
+!data/living_labs_roster.csv
 
 # -----------------------------------------------------------------------------
 # Report output (soill-report PDFs)

@@ -19,6 +19,7 @@ from mistralai.models import AssistantMessage, SystemMessage, UserMessage
 
 from . import config as cfg
 from . import embeddings as emb
+from . import living_labs_roster
 from . import store_pg
 from . import time_sensitive
 from .chat_history import ChatTurn
@@ -89,33 +90,6 @@ LIVING_LAB_MAP_SOURCE = (
     "atlas-mission-soil-living-lab-lighthouse.txt"
 )
 _LIVING_LAB_MAP_CHUNKS = 2
-# Full lists of living labs need many more excerpts than a normal answer.
-LIST_TOP_K = 30
-_LL_TOPIC = re.compile(
-    r"\b(?:living[\s-]labs?|lighthouses?)\b", re.IGNORECASE
-)
-_LIST_WORDS = re.compile(
-    r"\b(?:list|table|every|complete|full)\b"
-    r"|\ball\s+(?:the\s+|of\s+)?(?:living[\s-]labs?|lighthouses?)\b",
-    re.IGNORECASE,
-)
-# Added to the question when wants_living_lab_list() matches. The Atlas is a
-# map without a list, so the answer must come from the excerpts, not the Atlas.
-LIVING_LAB_LIST_NOTE = (
-    "Note for this question: the user wants a list of Mission Soil Living Labs. "
-    "List only living labs from the excerpts that match what the user asked for "
-    "(including any country, region, year or topic filter), in a Markdown table "
-    "with the columns name, country, project and land use where the excerpts give "
-    "them. Copy each living lab's country exactly as written in its excerpt—never "
-    "re-label or substitute a living lab from a different country. If the user "
-    "asked for a specific country, region or filter and no excerpt names a living "
-    "lab matching it, state clearly that none are listed in the available "
-    "documents rather than listing labs from elsewhere. After the answer, point "
-    "the user to the Atlas (its excerpt is included) for the full, up-to-date "
-    "locations and contact details. In the <<SUGGESTED>> block, make one "
-    "follow-up ask to see the living labs on the map, for example 'Where can I "
-    "see all the living labs on the map?'."
-)
 # Added to the question only when wants_living_lab_map() matches.
 LIVING_LAB_MAP_NOTE = (
     "Note for this question: the user wants to find, list or locate living labs "
@@ -353,12 +327,6 @@ def wants_living_lab_map(question: str) -> bool:
     return any(p.search(text) for p in _LIVING_LAB_MAP_PATTERNS)
 
 
-def wants_living_lab_list(question: str) -> bool:
-    """True for requests for a list or table of living labs."""
-    text = question or ""
-    return bool(_LL_TOPIC.search(text) and _LIST_WORDS.search(text))
-
-
 def _pin_living_lab_map(chunk_ids: list[str], top_k: int) -> list[str]:
     """Put the Atlas page's first chunks at the front, then the rest, capped."""
     pinned = store_pg.fetch_chunk_ids_for_source(
@@ -434,17 +402,61 @@ def _build_chat_messages(
     return messages
 
 
+def _roster_sources() -> list[SourceRef]:
+    """Citation metadata for deterministic living-lab roster answers."""
+    roster_rows = living_labs_roster.load_roster()
+    return [
+        SourceRef(
+            label=1,
+            chunk_id="roster:living_labs",
+            source_path=living_labs_roster.ROSTER_SOURCE_PATH,
+            location_type="line",
+            location_start=1,
+            location_end=len(roster_rows) + 5,
+            preview=(
+                f"Mission Soil Living Labs Roster (Wave 1 and Wave 2): "
+                f"{len(roster_rows)} living labs with country, project, "
+                "biogeographical region, land use, host organisation and start date."
+            ),
+            title="Mission Soil Living Labs Roster (Wave 1 and Wave 2)",
+            public_url=None,
+            is_public=False,
+        ),
+        SourceRef(
+            label=2,
+            chunk_id="roster:atlas",
+            source_path=living_labs_roster.ATLAS_SOURCE_PATH,
+            location_type="line",
+            location_start=1,
+            location_end=33,
+            preview=(
+                "Atlas of the Soil Living Labs and Lighthouses: interactive map "
+                "of Mission Soil Living Labs, Lighthouses and Experimental Sites "
+                "across Europe."
+            ),
+            title="Atlas of the Soil Living Labs and Lighthouses",
+            public_url=living_labs_roster.ATLAS_URL,
+            is_public=True,
+        ),
+    ]
+
+
 def answer_question(
     user_message: str,
     top_k: Optional[int] = None,
     history: Optional[Sequence[ChatTurn]] = None,
 ) -> RAGResult:
     k = int(top_k or cfg.RAG_TOP_K)
+
+    # Answer structured living-lab list and country/region/project filter
+    # questions directly from the canonical CSV roster (no LLM hallucination).
+    roster_query = living_labs_roster.parse_roster_query(user_message, history)
+    if roster_query is not None and living_labs_roster.load_roster():
+        answer = living_labs_roster.format_roster_answer(**roster_query)
+        return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
+
     client: Mistral = emb.get_client()
     search_query = _retrieval_query(user_message, history)
-    is_list = wants_living_lab_list(search_query)
-    if is_list:
-        k = max(k, LIST_TOP_K)
     sources, context_block = retrieve(client, search_query, k)
     if not context_block:
         return RAGResult(
@@ -457,9 +469,7 @@ def answer_question(
             top_k=k,
         )
     user_block = f"Question: {user_message}\n\nContext:\n{context_block}"
-    if is_list:
-        user_block += "\n\n" + LIVING_LAB_LIST_NOTE
-    elif wants_living_lab_map(search_query):
+    if wants_living_lab_map(search_query):
         user_block += "\n\n" + LIVING_LAB_MAP_NOTE
     messages = _build_chat_messages(user_block, history)
     chat = client.chat.complete(
