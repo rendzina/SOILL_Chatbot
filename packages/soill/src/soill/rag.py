@@ -9,6 +9,7 @@ Retrieval optionally applies MMR on a larger candidate pool from Postgres.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Union
 
@@ -78,6 +79,77 @@ SYSTEM_RAG = (
     "- Second follow-up question?\n"
     "- Third follow-up question?\n"
     "<<END>>"
+)
+
+# The Atlas (interactive map) page holds the living lab locations. Semantic
+# search often ranks narrative chunks above it, so for discovery questions its
+# first chunks are always added to the context.
+LIVING_LAB_MAP_SOURCE = (
+    "SOILL website/Network and services/"
+    "atlas-mission-soil-living-lab-lighthouse.txt"
+)
+_LIVING_LAB_MAP_CHUNKS = 2
+# Added to the question only when wants_living_lab_map() matches.
+LIVING_LAB_MAP_NOTE = (
+    "Note for this question: the user wants to find, list or locate living labs "
+    "or lighthouses. Lead with the interactive Atlas of Mission Soil Living Labs "
+    "and Lighthouses (its excerpt is included). Say that it shows the location of "
+    "each living lab, lighthouse and experimental site, give its web address, then "
+    "add the other sources. In the <<SUGGESTED>> block, make one of the three "
+    "follow-up questions ask to see the living labs on the map, for example 'Where "
+    "can I see all the living labs on the map?'."
+)
+
+# Living lab / lighthouse as the thing being located or listed. Each pattern
+# needs a location or listing phrase, so questions about funding, criteria or
+# proposals do not match. Tested on labelled questions in both directions.
+_LL = r"(?:living[\s-]labs?|lighthouses?)"
+_NOT_CONTENT = (
+    r"(?!\s+(?:funding|proposals?|requirements?|criteria|costs?|budgets?|calls?|"
+    r"applications?|eligibility|indicators?|measure\w*|funded|examples?)\b)"
+)
+_LIVING_LAB_MAP_PATTERNS = (
+    # "list the living labs", "show me all living labs", "find living labs"
+    re.compile(
+        r"\b(?:list|show|locate|find|see|display)\s+(?:me\s+|us\s+)?"
+        r"(?:all\s+|the\s+|of\s+|any\s+|a\s+)*" + _LL + r"\b" + _NOT_CONTENT,
+        re.IGNORECASE,
+    ),
+    # "where to find out more on living labs"
+    re.compile(
+        r"\bfind\s+out\s+more\s+(?:on|about)\s+(?:the\s+)?" + _LL + r"\b"
+        + _NOT_CONTENT,
+        re.IGNORECASE,
+    ),
+    # "where are the living labs", "where can I see lighthouses"
+    re.compile(
+        r"\bwhere\s+(?:are|is|can\s+i\s+(?:find|see)|do\s+i\s+find)\s+"
+        r"(?:the\s+|all\s+|any\s+)*" + _LL + r"\b" + _NOT_CONTENT,
+        re.IGNORECASE,
+    ),
+    # "show where the living labs are"
+    re.compile(
+        r"\bwhere\s+(?:the\s+|all\s+|any\s+)*" + _LL + r"\s+(?:are|is)\b",
+        re.IGNORECASE,
+    ),
+    # "which living labs are in Spain"
+    re.compile(r"\bwhich\s+" + _LL + r"\s+(?:are|is)\b", re.IGNORECASE),
+    # "living lab map", "living labs list", "lighthouse locations"
+    re.compile(r"\b" + _LL + r"\s+(?:map|list|locations?)\b", re.IGNORECASE),
+    # "map of living labs", "atlas of the lighthouses"
+    re.compile(
+        r"\b(?:map|atlas)\s+of\s+(?:the\s+)?" + _LL + r"\b", re.IGNORECASE
+    ),
+    # "living labs on a map"
+    re.compile(
+        r"\b" + _LL + r"\b[^.?!]{0,25}?\bon\s+(?:a|the)\s+map\b",
+        re.IGNORECASE,
+    ),
+    # "what countries have living labs", "which regions have lighthouses"
+    re.compile(
+        r"\b(?:countries|country|regions?)\b[^.?!]{0,30}?\b" + _LL,
+        re.IGNORECASE,
+    ),
 )
 
 _FOLLOWUP_HINTS = frozenset({
@@ -206,6 +278,9 @@ def retrieve(
     else:
         ch_ids_unique = chunk_ids_order[: min(top_k, len(chunk_ids_order))]
 
+    if wants_living_lab_map(question):
+        ch_ids_unique = _pin_living_lab_map(ch_ids_unique, top_k)
+
     rows = store_pg.fetch_chunks_by_ids(ch_ids_unique)
     meta_by_path = store_pg.fetch_document_metadata_batch(
         [str(r.get("source_path", "")) for r in rows]
@@ -243,6 +318,21 @@ def retrieve(
             _format_context_line(n, base, label, text, public_url if is_public else None)
         )
     return sources, "\n\n".join(context_lines)
+
+
+def wants_living_lab_map(question: str) -> bool:
+    """True for questions about finding, listing or locating living labs."""
+    text = question or ""
+    return any(p.search(text) for p in _LIVING_LAB_MAP_PATTERNS)
+
+
+def _pin_living_lab_map(chunk_ids: list[str], top_k: int) -> list[str]:
+    """Put the Atlas page's first chunks at the front, then the rest, capped."""
+    pinned = store_pg.fetch_chunk_ids_for_source(
+        LIVING_LAB_MAP_SOURCE, _LIVING_LAB_MAP_CHUNKS
+    )
+    rest = [cid for cid in chunk_ids if cid not in pinned]
+    return (pinned + rest)[:top_k]
 
 
 def _format_context_line(
@@ -331,6 +421,8 @@ def answer_question(
             top_k=k,
         )
     user_block = f"Question: {user_message}\n\nContext:\n{context_block}"
+    if wants_living_lab_map(search_query):
+        user_block += "\n\n" + LIVING_LAB_MAP_NOTE
     messages = _build_chat_messages(user_block, history)
     chat = client.chat.complete(
         model=cfg.MISTRAL_CHAT_MODEL,

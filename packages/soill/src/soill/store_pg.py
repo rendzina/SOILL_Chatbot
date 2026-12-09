@@ -236,6 +236,21 @@ def fetch_chunks_by_ids(chunk_ids: List[str]) -> List[Dict[str, Any]]:
     return [by[cid] for cid in chunk_ids if cid in by]
 
 
+def fetch_chunk_ids_for_source(source_path: str, limit: int) -> List[str]:
+    """First ``limit`` chunk IDs of one document, in document order."""
+    conn = get_connection()
+    cur = conn.execute(
+        """
+        SELECT chunk_id FROM chunks
+        WHERE source_path = %s
+        ORDER BY chunk_index
+        LIMIT %s
+        """,
+        (source_path, limit),
+    )
+    return [str(r["chunk_id"]) for r in cur.fetchall()]
+
+
 def _row_to_embedding(row: Dict[str, Any]) -> np.ndarray:
     emb = row.get("embedding")
     if emb is None:
