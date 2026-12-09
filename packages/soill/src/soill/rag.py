@@ -103,13 +103,18 @@ _LIST_WORDS = re.compile(
 # map without a list, so the answer must come from the excerpts, not the Atlas.
 LIVING_LAB_LIST_NOTE = (
     "Note for this question: the user wants a list of Mission Soil Living Labs. "
-    "List every living lab named in the excerpts, in a Markdown table with the "
-    "columns name, country, project and land use where the excerpts give them. "
-    "Do not say you lack information when the excerpts name labs; list those and "
-    "say the list may not be complete. After the table, point the user to the Atlas "
-    "(its excerpt is included) for locations and contact details. In the "
-    "<<SUGGESTED>> block, make one follow-up ask to see the living labs on the map, "
-    "for example 'Where can I see all the living labs on the map?'."
+    "List only living labs from the excerpts that match what the user asked for "
+    "(including any country, region, year or topic filter), in a Markdown table "
+    "with the columns name, country, project and land use where the excerpts give "
+    "them. Copy each living lab's country exactly as written in its excerpt—never "
+    "re-label or substitute a living lab from a different country. If the user "
+    "asked for a specific country, region or filter and no excerpt names a living "
+    "lab matching it, state clearly that none are listed in the available "
+    "documents rather than listing labs from elsewhere. After the answer, point "
+    "the user to the Atlas (its excerpt is included) for the full, up-to-date "
+    "locations and contact details. In the <<SUGGESTED>> block, make one "
+    "follow-up ask to see the living labs on the map, for example 'Where can I "
+    "see all the living labs on the map?'."
 )
 # Added to the question only when wants_living_lab_map() matches.
 LIVING_LAB_MAP_NOTE = (
