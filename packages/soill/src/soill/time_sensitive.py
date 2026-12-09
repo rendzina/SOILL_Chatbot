@@ -43,6 +43,11 @@ REDIRECTS: tuple[Redirect, ...] = (
 )
 
 
+def redirect_urls() -> frozenset[str]:
+    """Live page addresses the assistant may give for time-sensitive topics."""
+    return frozenset(r.url for r in REDIRECTS)
+
+
 def prompt_block() -> str:
     """Instruction text appended to the RAG system prompt."""
     lines = [

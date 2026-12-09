@@ -470,6 +470,17 @@ body.chat-page {
   color: var(--soill-green);
 }
 
+.answer-link {
+  color: var(--soill-green-dark, var(--soill-green));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.answer-link:hover {
+  color: var(--soill-green);
+}
+
 .sources-panel__preview {
   margin: 0.45rem 0 0;
   font-size: 0.84rem;

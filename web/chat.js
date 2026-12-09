@@ -227,6 +227,40 @@ function formatListItem(line, sources) {
   return formatInline(content, sources, true);
 }
 
+function linkifyHtml(html) {
+  // Convert Markdown links [label](https://...) first.
+  let out = html.replace(
+    /\[([^\]]+)\]\((https?:\/\/(?:[^\s<>"')&]|&amp;)+)\)/g,
+    (_, label, url) =>
+      `<a class="answer-link" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
+  );
+
+  // Convert bare http(s) URLs that are not already inside an anchor tag.
+  out = out.replace(
+    /(<a\b[^>]*>[\s\S]*?<\/a>)|(https?:\/\/(?:[^\s<>"'&]|&amp;)+)/g,
+    (match, existingAnchor, rawUrl) => {
+      if (existingAnchor) {
+        return existingAnchor;
+      }
+      let url = rawUrl;
+      let trailing = "";
+      while (url.length > 0 && /[.,;:!?)\]]$/.test(url)) {
+        if (
+          url.endsWith(")") &&
+          (url.match(/\(/g) || []).length >= (url.match(/\)/g) || []).length
+        ) {
+          break;
+        }
+        trailing = url.slice(-1) + trailing;
+        url = url.slice(0, -1);
+      }
+      return `<a class="answer-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${trailing}`;
+    }
+  );
+
+  return out;
+}
+
 function formatInline(text, sources, skipHeadingStrip = false) {
   let raw = text || "";
   if (!skipHeadingStrip) {
@@ -235,6 +269,7 @@ function formatInline(text, sources, skipHeadingStrip = false) {
 
   let html = escapeHtml(raw);
   html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  html = linkifyHtml(html);
   html = html.replace(/\[([^\]]+)\]/g, (match, inner) => {
     const badges = renderCitationBadges(inner, sources);
     return badges || match;
@@ -691,7 +726,7 @@ function buildSourcesPanel(sources) {
 
   for (const source of sources) {
     const item = document.createElement("li");
-    item.id = `source-${source.label}`;
+    item.dataset.sourceLabel = String(source.label);
     item.className = "sources-panel__item";
 
     const title = document.createElement("div");
@@ -886,11 +921,14 @@ function appendMessage(role, content, sources, suggestedQuestions, messageId) {
     body.querySelectorAll(".citation-badge").forEach((badge) => {
       badge.addEventListener("click", () => {
         const label = badge.getAttribute("data-source-label");
-        const target = document.getElementById(`source-${label}`);
+        // Look up within this answer only: source numbers repeat across the thread.
         const sourcesPanel = div.querySelector(".sources-panel");
         if (sourcesPanel && !sourcesPanel.open) {
           sourcesPanel.open = true;
         }
+        const target = sourcesPanel
+          ? sourcesPanel.querySelector(`.sources-panel__item[data-source-label="${label}"]`)
+          : null;
         if (target) {
           target.scrollIntoView({ behavior: "smooth", block: "nearest" });
           target.classList.add("is-highlighted");

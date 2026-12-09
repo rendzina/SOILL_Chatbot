@@ -63,6 +63,11 @@ SYSTEM_RAG = (
     "Earlier user and assistant turns may be included for follow-up questions only; "
     "interpret pronouns such as \"that\" or \"those\" from the prior turn when answering. "
     "Ground every factual claim in the numbered context excerpts, not in chat history alone. "
+    "Web addresses: some excerpts include a 'web address'. When you point the user to a "
+    "web page, copy that address exactly as written in the excerpt that supports your "
+    "answer, and write it as a Markdown link. Never write, shorten, correct or invent a "
+    "web address. If no excerpt gives an address for the content, do not give one; name "
+    "the page or section instead. "
     "Use UK English spelling in your answers.\n"
     + time_sensitive.prompt_block()
     + "\n"
@@ -234,8 +239,22 @@ def retrieve(
         )
         base = os.path.basename(str(sp)) if sp else "unknown"
         label = _format_location_label(loc_type, p0, p1)
-        context_lines.append(f"[{n}] (source file: {base}, {label}):\n{text}\n")
+        context_lines.append(
+            _format_context_line(n, base, label, text, public_url if is_public else None)
+        )
     return sources, "\n\n".join(context_lines)
+
+
+def _format_context_line(
+    n: int,
+    source_file: str,
+    location: str,
+    text: str,
+    web_address: Optional[str],
+) -> str:
+    """One numbered context excerpt, with its web address when it has one."""
+    address = f", web address: {web_address}" if web_address else ""
+    return f"[{n}] (source file: {source_file}, {location}{address}):\n{text}\n"
 
 
 def _format_location_label(location_type: str, start: int, end: int) -> str:

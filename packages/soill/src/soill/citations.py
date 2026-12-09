@@ -7,6 +7,7 @@ Parse numeric citation markers from RAG assistant answers.
 from __future__ import annotations
 
 import re
+from typing import Iterable
 
 from .rag import SourceRef
 
@@ -14,6 +15,56 @@ _SUGGESTED_BLOCK = re.compile(
     r"<<SUGGESTED>>\s*(.*?)\s*<<END>>\s*$",
     re.DOTALL | re.IGNORECASE,
 )
+_MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
+# A bare URL that is not already inside a Markdown link's brackets.
+_BARE_URL = re.compile(r"(?<![(\w/])(https?://[^\s<>\"')\]]+)")
+_TRAILING_PUNCTUATION = ".,;:!?"
+
+
+def find_urls(text: str) -> list[str]:
+    """Every http(s) address written in the text (Markdown or bare)."""
+    urls = [m.group(2) for m in _MARKDOWN_LINK.finditer(text or "")]
+    urls += [m.group(1) for m in _BARE_URL.finditer(text or "")]
+    return urls
+
+
+def _url_key(url: str) -> str:
+    """Comparison form: no trailing punctuation or slash."""
+    return url.strip().rstrip(_TRAILING_PUNCTUATION).rstrip("/")
+
+
+def enforce_allowed_links(
+    answer: str,
+    allowed: Iterable[str],
+) -> tuple[str, list[str]]:
+    """
+    Remove any web address that is not in the allowed set.
+
+    A disallowed Markdown link keeps its label; a disallowed bare address is
+    removed. Returns the cleaned answer and the addresses that were removed.
+    """
+    allowed_keys = {_url_key(u) for u in allowed if u}
+    removed: list[str] = []
+
+    def replace_markdown(match: re.Match[str]) -> str:
+        label, url = match.group(1), match.group(2)
+        if _url_key(url) in allowed_keys:
+            return match.group(0)
+        removed.append(url)
+        return label
+
+    def replace_bare(match: re.Match[str]) -> str:
+        url = match.group(1)
+        core = url.rstrip(_TRAILING_PUNCTUATION)
+        tail = url[len(core):]
+        if _url_key(core) in allowed_keys:
+            return url
+        removed.append(core)
+        return tail
+
+    cleaned = _MARKDOWN_LINK.sub(replace_markdown, answer or "")
+    cleaned = _BARE_URL.sub(replace_bare, cleaned)
+    return cleaned, removed
 
 
 def split_suggested_questions(answer: str) -> tuple[str, list[str]]:

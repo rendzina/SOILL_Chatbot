@@ -6,17 +6,26 @@ Chat orchestration: RAG answer, citation filtering, and conversation logging.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from typing import Sequence
 
 from .. import config as cfg
-from ..citations import sources_cited_in_answer, split_suggested_questions
+from .. import time_sensitive
+from ..citations import (
+    enforce_allowed_links,
+    find_urls,
+    sources_cited_in_answer,
+    split_suggested_questions,
+)
 from ..chat_history import ChatTurn
 from ..conversation_log import log_interaction
 from ..markdown_tables import normalise_markdown_tables
 from ..rag import SourceRef, answer_question
 from ..user_identity import ClientMetadata
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -61,6 +70,22 @@ def _source_ref_to_chat_source(source: SourceRef) -> ChatSource:
     )
 
 
+def _allowed_links(
+    sources: list[SourceRef],
+    history: Sequence[ChatTurn] | None,
+) -> set[str]:
+    """
+    Web addresses the answer may contain: those shown to the model in this
+    turn's excerpts, the time-sensitive redirect pages, and any address in an
+    earlier answer in the same thread (those came from earlier context).
+    """
+    allowed: set[str] = set(time_sensitive.redirect_urls())
+    allowed.update(s.public_url for s in sources if s.public_url)
+    for turn in history or ():
+        allowed.update(find_urls(turn.answer))
+    return allowed
+
+
 class ChatService:
     """Process user queries via RAG and return structured responses."""
 
@@ -97,6 +122,14 @@ class ChatService:
             )
 
         answer_text, suggested = split_suggested_questions(result.answer)
+        allowed_links = _allowed_links(result.sources, history)
+        answer_text, removed_links = enforce_allowed_links(answer_text, allowed_links)
+        if removed_links:
+            logger.warning(
+                "Removed %d web address(es) not found in the context: %s",
+                len(removed_links),
+                ", ".join(removed_links),
+            )
         answer_text = normalise_markdown_tables(answer_text)
         cited = sources_cited_in_answer(answer_text, result.sources)
         chat_sources = [_source_ref_to_chat_source(s) for s in cited]
