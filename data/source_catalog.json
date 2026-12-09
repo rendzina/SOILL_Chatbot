@@ -1,99 +1,400 @@
 {
-  "version": 1,
-  "updated_utc": "2026-07-22T14:31:13.086371+00:00",
-  "notes": "Keys must match documents.source_path exactly. Set is_public and public_url for published documents (e.g. Zenodo). Re-run uv run soill-source-catalog after edits.",
+  "version": 2,
+  "updated_utc": "2026-12-09T11:23:28.871338+00:00",
+  "notes": "GENERATED from data/kb_register.csv by `uv run soill-kb-register`. Edit the register, not this file. Then run `uv run soill-source-catalog`.",
   "sources": {
     "Acronyms and definitions.docx": {
+      "kb_id": "SOILL-KB-0001",
       "title": "Acronyms and definitions",
       "is_public": false,
       "public_url": null
     },
     "Classification of Soil Living Labs and Soil Lighthouses/D5.1_Methodological framework for Soil Health LLs and LHs monitoring and evaluation_V1.1.pdf": {
+      "kb_id": "SOILL-KB-0002",
       "title": "D5.1 - Methodological framework for Soil Health LLs and LHs monitoring and evaluation",
       "is_public": true,
       "public_url": "https://zenodo.org/records/18466509"
     },
     "Community guidelines for EU Mission Soil Living labs LLs/SOILL Community Management Guidelines - Mission Soil LLs.pdf": {
+      "kb_id": "SOILL-KB-0003",
       "title": "SOILL Community Management Guidelines – Mission Soil Living Labs",
       "is_public": true,
       "public_url": "https://doi.org/10.5281/zenodo.17939699"
     },
     "Mission Soil Living Labs – Wave 1 and Wave 2/SOILL-Startup_FundedProject&LLAnalysis_narratives.txt": {
+      "kb_id": "SOILL-KB-0019",
       "title": "SOILL-Startup funded project and Living Lab analysis narratives",
       "is_public": false,
       "public_url": null
     },
     "Mission Soil Living Labs – Wave 1 and Wave 2/SOILL_LivingLab_Narratives.txt": {
+      "kb_id": "SOILL-KB-0005",
       "title": "SOILL Living Lab narratives – Wave 1 & Wave 2",
       "is_public": false,
       "public_url": null
     },
     "SOILL project Hub/FAQ - Frequently Asked Questions/Atlas.ocr.pdf": {
+      "kb_id": "SOILL-KB-0007",
       "title": "SOILL Hub FAQ – Atlas",
       "is_public": true,
       "public_url": "https://soill2030.app/it-help-cat-67b340c054f0c"
     },
     "SOILL project Hub/FAQ - Frequently Asked Questions/Living lab topics - general questions.ocr.pdf": {
+      "kb_id": "SOILL-KB-0008",
       "title": "SOILL Hub FAQ – Living lab topics (general questions)",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-683d9831b94e8"
     },
     "SOILL project Hub/FAQ - Frequently Asked Questions/Mission Soil.ocr.pdf": {
+      "kb_id": "SOILL-KB-0009",
       "title": "SOILL Hub FAQ – Mission Soil",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-683d97b07c258"
     },
     "SOILL project Hub/FAQ - Frequently Asked Questions/SOILL.pdf": {
+      "kb_id": "SOILL-KB-0010",
       "title": "SOILL Hub FAQ – SOILL",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-683d985f6de9d"
     },
     "SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Call for proposal - Living labs to enhance soil health in Alpine and Atlantic biogeographical regions.docx": {
+      "kb_id": "SOILL-KB-0020",
       "title": "Call for proposal – Living labs for soil health in Alpine and Atlantic biogeographical regions",
       "is_public": false,
       "public_url": null
     },
     "SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Call for proposal - Living labs to enhance soil health in managed forests and in natural and semi-natural lands.docx": {
+      "kb_id": "SOILL-KB-0021",
       "title": "Call for proposal – Living labs for soil health in managed forests and natural/semi-natural lands",
       "is_public": false,
       "public_url": null
     },
     "SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP25)- SOIL-01- two stage (BGR).ocr.pdf": {
+      "kb_id": "SOILL-KB-0011",
       "title": "Living Lab topic (WP25) – SOIL-01 two stage (BGR)",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-6864a84bcc20b"
     },
     "SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP25)- SOIL-01-single stage (brownfield).ocr.pdf": {
+      "kb_id": "SOILL-KB-0012",
       "title": "Living Lab topic (WP25) – SOIL-01 single stage (brownfield)",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-6864a7b6cffdc"
     },
     "SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP26)- SOIL-01-two stage (Alpine & Atlantic regions).ocr.pdf": {
+      "kb_id": "SOILL-KB-0013",
       "title": "Living Lab topic (WP26) – SOIL-01 two stage (Alpine & Atlantic regions)",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-69ce7fc2be802"
     },
     "SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP26)- SOIL-02-two stage (forests and natural lands).ocr.pdf": {
+      "kb_id": "SOILL-KB-0014",
       "title": "Living Lab topic (WP26) – SOIL-02 two stage (forests and natural lands)",
       "is_public": true,
       "public_url": "https://soill2030.app/soill-support-cat-69ce81735144f"
     },
     "SOILL project Hub/Upcoming SOILL Project Events/Events.ocr.pdf": {
+      "kb_id": "SOILL-KB-0015",
       "title": "SOILL Hub – Upcoming project events",
       "is_public": true,
       "public_url": "https://soill2030.app/it-help-cat-65ce2cd7ee190"
     },
     "SOILL project Hub/Using the SOILL Project Hub/Groups.ocr.ocr.pdf": {
+      "kb_id": "SOILL-KB-0016",
       "title": "SOILL Hub – Using groups",
       "is_public": true,
       "public_url": "https://soill2030.app/it-help-cat-65ce2c688521f"
     },
     "SOILL project Hub/Using the SOILL Project Hub/Users and Profile.ocr.pdf": {
+      "kb_id": "SOILL-KB-0017",
       "title": "SOILL Hub – Users and profile",
       "is_public": true,
       "public_url": "https://soill2030.app/it-help-cat-65ce2c0963013"
     },
+    "SOILL website/About SOILL/about-mission-soil.txt": {
+      "kb_id": "SOILL-KB-0022",
+      "title": "About Mission Soil",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/about-mission-soil"
+    },
+    "SOILL website/About SOILL/about-us.txt": {
+      "kb_id": "SOILL-KB-0023",
+      "title": "About Us",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/about-us"
+    },
+    "SOILL website/About SOILL/home.txt": {
+      "kb_id": "SOILL-KB-0024",
+      "title": "SOILL website home page",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/"
+    },
+    "SOILL website/About SOILL/partners.txt": {
+      "kb_id": "SOILL-KB-0025",
+      "title": "Partners",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/about/partners"
+    },
+    "SOILL website/About SOILL/transparency.txt": {
+      "kb_id": "SOILL-KB-0026",
+      "title": "Transparency",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/transparency"
+    },
+    "SOILL website/Network and services/atlas-mission-soil-living-lab-lighthouse.txt": {
+      "kb_id": "SOILL-KB-0027",
+      "title": "Atlas of the Soil Living Labs and Lighthouses",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/atlas-mission-soil-living-lab-lighthouse"
+    },
+    "SOILL website/Network and services/collaborate.txt": {
+      "kb_id": "SOILL-KB-0028",
+      "title": "Collaborate with SOILL",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/collaborate"
+    },
+    "SOILL website/Network and services/join-network.txt": {
+      "kb_id": "SOILL-KB-0029",
+      "title": "Join the SOILL network",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/join-network"
+    },
+    "SOILL website/Network and services/map-soil-health-initiatives.txt": {
+      "kb_id": "SOILL-KB-0030",
+      "title": "Map of Soil Health Initiatives",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/map-soil-health-initiatives"
+    },
+    "SOILL website/Network and services/service-offer-soil-living-lab-lighthouse.txt": {
+      "kb_id": "SOILL-KB-0031",
+      "title": "Support services for your Living Lab or Lighthouse",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/service-offer-soil-living-lab-lighthouse"
+    },
+    "SOILL website/Network and services/soill-working-groups.txt": {
+      "kb_id": "SOILL-KB-0032",
+      "title": "SOILL Working Groups",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/soill-working-groups"
+    },
+    "SOILL website/Resources/soill-resources.txt": {
+      "kb_id": "SOILL-KB-0033",
+      "title": "SOILL Resources",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/soill-resources"
+    },
+    "SOILL website/SOILL Hub and Helpdesk/helpdesk.txt": {
+      "kb_id": "SOILL-KB-0034",
+      "title": "SOILL Helpdesk",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/helpdesk"
+    },
+    "SOILL website/SOILL Hub and Helpdesk/soillhub.txt": {
+      "kb_id": "SOILL-KB-0035",
+      "title": "The SOILL Hub",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/soillhub"
+    },
+    "SOILL website/Support for applicants/become-soill-mentor.txt": {
+      "kb_id": "SOILL-KB-0036",
+      "title": "Become a SOILL-Stepup Mentor",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/become-soill-mentor"
+    },
+    "SOILL website/Support for applicants/factsheets.txt": {
+      "kb_id": "SOILL-KB-0037",
+      "title": "Factsheets",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/factsheets"
+    },
+    "SOILL website/Support for applicants/for-applicants.txt": {
+      "kb_id": "SOILL-KB-0038",
+      "title": "Support for Applicants",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/for-applicants"
+    },
+    "SOILL website/Support for applicants/mentors.txt": {
+      "kb_id": "SOILL-KB-0039",
+      "title": "SOILL Mentors",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/mentors"
+    },
+    "SOILL website/Support for applicants/pathway-competitive-proposal.txt": {
+      "kb_id": "SOILL-KB-0040",
+      "title": "Pathway to a competitive proposal",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/pathway-competitive-proposal"
+    },
+    "SOILL website/Synergies/ai4soilhealth.txt": {
+      "kb_id": "SOILL-KB-0041",
+      "title": "AI4SoilHealth",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/ai4soilhealth"
+    },
+    "SOILL website/Synergies/benchmarks.txt": {
+      "kb_id": "SOILL-KB-0042",
+      "title": "BENCHMARKS",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/benchmarks"
+    },
+    "SOILL website/Synergies/bitapps.txt": {
+      "kb_id": "SOILL-KB-0043",
+      "title": "BitApps",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/bitapps"
+    },
+    "SOILL website/Synergies/bluebiloba.txt": {
+      "kb_id": "SOILL-KB-0044",
+      "title": "Bluebiloba",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/bluebiloba"
+    },
+    "SOILL website/Synergies/bruxelles-environnement-ibge.txt": {
+      "kb_id": "SOILL-KB-0045",
+      "title": "Bruxelles Environnement-IBGE",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/bruxelles-environnement-ibge"
+    },
+    "SOILL website/Synergies/cetenma.txt": {
+      "kb_id": "SOILL-KB-0046",
+      "title": "CETENMA",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/cetenma"
+    },
+    "SOILL website/Synergies/consorzio-italiano-compostatori.txt": {
+      "kb_id": "SOILL-KB-0047",
+      "title": "Consorzio Italiano Compostatori",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/consorzio-italiano-compostatori"
+    },
+    "SOILL website/Synergies/curiosoil.txt": {
+      "kb_id": "SOILL-KB-0048",
+      "title": "CURIOSOIL",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/curiosoil"
+    },
+    "SOILL website/Synergies/echo.txt": {
+      "kb_id": "SOILL-KB-0049",
+      "title": "ECHO",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/echo"
+    },
+    "SOILL website/Synergies/eco2adapt.txt": {
+      "kb_id": "SOILL-KB-0050",
+      "title": "eco2adapt",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/eco2adapt"
+    },
+    "SOILL website/Synergies/gov4all.txt": {
+      "kb_id": "SOILL-KB-0051",
+      "title": "GOV4ALL",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/gov4all"
+    },
+    "SOILL website/Synergies/humus.txt": {
+      "kb_id": "SOILL-KB-0052",
+      "title": "HuMUS",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/humus"
+    },
+    "SOILL website/Synergies/icoshells.txt": {
+      "kb_id": "SOILL-KB-0053",
+      "title": "iCOSHELLs",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/icoshells"
+    },
+    "SOILL website/Synergies/institute-agrifood-research-and-technology-irta.txt": {
+      "kb_id": "SOILL-KB-0054",
+      "title": "Institute of Agrifood Research and Technology (IRTA)",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/institute-agrifood-research-and-technology-irta"
+    },
+    "SOILL website/Synergies/istituto-le-piante-da-legno-e-lambiente-del-piemonte-ipla.txt": {
+      "kb_id": "SOILL-KB-0055",
+      "title": "Istituto per le Piante da Legno e l'Ambiente del Piemonte (IPLA)",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/istituto-le-piante-da-legno-e-lambiente-del-piemonte-ipla"
+    },
+    "SOILL website/Synergies/latvian-rural-advisory-and-training-centre.txt": {
+      "kb_id": "SOILL-KB-0056",
+      "title": "Latvian Rural Advisory and Training Centre",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/latvian-rural-advisory-and-training-centre"
+    },
+    "SOILL website/Synergies/lilas4soils.txt": {
+      "kb_id": "SOILL-KB-0057",
+      "title": "LILAS4SOILS",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/lilas4soils"
+    },
+    "SOILL website/Synergies/lipor.txt": {
+      "kb_id": "SOILL-KB-0058",
+      "title": "LIPOR",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/lipor"
+    },
+    "SOILL website/Synergies/luke.txt": {
+      "kb_id": "SOILL-KB-0059",
+      "title": "Luke",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/luke"
+    },
+    "SOILL website/Synergies/marvic.txt": {
+      "kb_id": "SOILL-KB-0060",
+      "title": "MARVIC",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/marvic"
+    },
+    "SOILL website/Synergies/mrv4soc.txt": {
+      "kb_id": "SOILL-KB-0061",
+      "title": "MRV4SOC",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/mrv4soc"
+    },
+    "SOILL website/Synergies/re-soil-foundation.txt": {
+      "kb_id": "SOILL-KB-0062",
+      "title": "Re Soil Foundation",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/re-soil-foundation"
+    },
+    "SOILL website/Synergies/soilourinvisibleally.txt": {
+      "kb_id": "SOILL-KB-0063",
+      "title": "SOIL:OurInvisibleAlly",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/soilourinvisibleally"
+    },
+    "SOILL website/Synergies/soilwise.txt": {
+      "kb_id": "SOILL-KB-0064",
+      "title": "SoilWise",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/soilwise"
+    },
+    "SOILL website/Synergies/solo.txt": {
+      "kb_id": "SOILL-KB-0065",
+      "title": "SOLO",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/solo"
+    },
+    "SOILL website/Synergies/technological-university-shannon.txt": {
+      "kb_id": "SOILL-KB-0066",
+      "title": "Technological University of the Shannon",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/technological-university-shannon"
+    },
+    "SOILL website/Synergies/tp-organics.txt": {
+      "kb_id": "SOILL-KB-0067",
+      "title": "TP Organics",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/tp-organics"
+    },
+    "SOILL website/Synergies/university-turin.txt": {
+      "kb_id": "SOILL-KB-0068",
+      "title": "University of Turin",
+      "is_public": true,
+      "public_url": "https://www.soill2030.eu/synergies/university-turin"
+    },
     "The Network of Mission Soil Living Labs/SOILL_AnnualReport_MissionSoilLLs_v1.pdf": {
+      "kb_id": "SOILL-KB-0018",
       "title": "SOILL Annual Report – Mission Soil Living Labs",
       "is_public": true,
       "public_url": "https://zenodo.org/records/17713355"

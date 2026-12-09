@@ -149,6 +149,8 @@ See [`documents/deployment.md`](documents/deployment.md) for production deployme
 | `uv run soill-ocr-preprocess --dry-run` | Preview OCR jobs without running ocrmypdf |
 | `uv run soill-source-catalog` | Sync public titles/URLs from `data/source_catalog.json` into Postgres |
 | `uv run soill-source-catalog --dry-run` | Preview catalogue changes without writing |
+| `uv run soill-scrape-web` | Scrape www.soill2030.eu into `SourceDocuments/SOILL website/` (time-sensitive pages excluded) |
+| `uv run soill-kb-register` | Update the KB register (IDs, versions, change log) and regenerate `source_catalog.json` + xlsx; see [KB management](documents/knowledge_base_management.md) |
 | `uv run soill-report` | PDF export of `soill_conversations` to `Reports/` |
 | `uv run soill-report --from-date 2026-01-01 --to-date 2026-06-04` | Date-filtered report (UTC, inclusive) |
 

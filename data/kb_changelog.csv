@@ -1,0 +1,76 @@
+date_utc,kb_id,event,source,detail
+2026-12-09T11:23:05+00:00,SOILL-KB-0001,baseline,Acronyms and definitions.docx,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0002,baseline,Classification of Soil Living Labs and Soil Lighthouses/D5.1_Methodological framework for Soil Health LLs and LHs monitoring and evaluation_V1.1.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0003,baseline,Community guidelines for EU Mission Soil Living labs LLs/SOILL Community Management Guidelines - Mission Soil LLs.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0019,baseline,Mission Soil Living Labs – Wave 1 and Wave 2/SOILL-Startup_FundedProject&LLAnalysis_narratives.txt,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0005,baseline,Mission Soil Living Labs – Wave 1 and Wave 2/SOILL_LivingLab_Narratives.txt,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0007,baseline,SOILL project Hub/FAQ - Frequently Asked Questions/Atlas.ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0008,baseline,SOILL project Hub/FAQ - Frequently Asked Questions/Living lab topics - general questions.ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0009,baseline,SOILL project Hub/FAQ - Frequently Asked Questions/Mission Soil.ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0010,baseline,SOILL project Hub/FAQ - Frequently Asked Questions/SOILL.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0020,baseline,SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Call for proposal - Living labs to enhance soil health in Alpine and Atlantic biogeographical regions.docx,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0021,baseline,SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Call for proposal - Living labs to enhance soil health in managed forests and in natural and semi-natural lands.docx,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0011,baseline,SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP25)- SOIL-01- two stage (BGR).ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0012,baseline,SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP25)- SOIL-01-single stage (brownfield).ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0013,baseline,SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP26)- SOIL-01-two stage (Alpine & Atlantic regions).ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0014,baseline,SOILL project Hub/Upcoming HORIZON Mission Soil Topic Calls/Living Lab topic (WP26)- SOIL-02-two stage (forests and natural lands).ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0015,baseline,SOILL project Hub/Upcoming SOILL Project Events/Events.ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0016,baseline,SOILL project Hub/Using the SOILL Project Hub/Groups.ocr.ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0017,baseline,SOILL project Hub/Using the SOILL Project Hub/Users and Profile.ocr.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0022,added,SOILL website/About SOILL/about-mission-soil.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0023,added,SOILL website/About SOILL/about-us.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0024,added,SOILL website/About SOILL/home.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0025,added,SOILL website/About SOILL/partners.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0026,added,SOILL website/About SOILL/transparency.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0027,added,SOILL website/Network and services/atlas-mission-soil-living-lab-lighthouse.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0028,added,SOILL website/Network and services/collaborate.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0029,added,SOILL website/Network and services/join-network.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0030,added,SOILL website/Network and services/map-soil-health-initiatives.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0031,added,SOILL website/Network and services/service-offer-soil-living-lab-lighthouse.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0032,added,SOILL website/Network and services/soill-working-groups.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0033,added,SOILL website/Resources/soill-resources.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0034,added,SOILL website/SOILL Hub and Helpdesk/helpdesk.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0035,added,SOILL website/SOILL Hub and Helpdesk/soillhub.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0036,added,SOILL website/Support for applicants/become-soill-mentor.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0037,added,SOILL website/Support for applicants/factsheets.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0038,added,SOILL website/Support for applicants/for-applicants.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0039,added,SOILL website/Support for applicants/mentors.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0040,added,SOILL website/Support for applicants/pathway-competitive-proposal.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0041,added,SOILL website/Synergies/ai4soilhealth.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0042,added,SOILL website/Synergies/benchmarks.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0043,added,SOILL website/Synergies/bitapps.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0044,added,SOILL website/Synergies/bluebiloba.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0045,added,SOILL website/Synergies/bruxelles-environnement-ibge.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0046,added,SOILL website/Synergies/cetenma.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0047,added,SOILL website/Synergies/consorzio-italiano-compostatori.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0048,added,SOILL website/Synergies/curiosoil.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0049,added,SOILL website/Synergies/echo.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0050,added,SOILL website/Synergies/eco2adapt.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0051,added,SOILL website/Synergies/gov4all.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0052,added,SOILL website/Synergies/humus.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0053,added,SOILL website/Synergies/icoshells.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0054,added,SOILL website/Synergies/institute-agrifood-research-and-technology-irta.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0055,added,SOILL website/Synergies/istituto-le-piante-da-legno-e-lambiente-del-piemonte-ipla.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0056,added,SOILL website/Synergies/latvian-rural-advisory-and-training-centre.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0057,added,SOILL website/Synergies/lilas4soils.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0058,added,SOILL website/Synergies/lipor.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0059,added,SOILL website/Synergies/luke.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0060,added,SOILL website/Synergies/marvic.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0061,added,SOILL website/Synergies/mrv4soc.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0062,added,SOILL website/Synergies/re-soil-foundation.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0063,added,SOILL website/Synergies/soilourinvisibleally.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0064,added,SOILL website/Synergies/soilwise.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0065,added,SOILL website/Synergies/solo.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0066,added,SOILL website/Synergies/technological-university-shannon.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0067,added,SOILL website/Synergies/tp-organics.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0068,added,SOILL website/Synergies/university-turin.txt,
+2026-12-09T11:23:05+00:00,SOILL-KB-0018,baseline,The Network of Mission Soil Living Labs/SOILL_AnnualReport_MissionSoilLLs_v1.pdf,first hash recorded
+2026-12-09T11:23:05+00:00,SOILL-KB-0004,missing,Mission Soil Living Labs – Wave 1 and Wave 2/Mission Soil Living Labs Dataset – Wave 1 & Wave 2 (Public Version).docx,file not in SourceDocuments
+2026-12-09T11:23:05+00:00,SOILL-KB-0006,missing,SOILL Startup project/SOILL-Startup_D1.4 Technical Report_V1.0.pdf,file not in SourceDocuments
+2026-12-09T11:23:05+00:00,SOILL-KB-0069,added,https://www.soill2030.eu/events,redirect
+2026-12-09T11:23:05+00:00,SOILL-KB-0070,added,https://www.soill2030.eu/news,redirect
+2026-12-09T11:23:05+00:00,SOILL-KB-0071,added,https://www.soill2030.eu/mission-soil-call-topics-living-labs,redirect
+2026-12-09T11:23:05+00:00,SOILL-KB-0072,added,https://www.soill2030.eu/matchmaking-opportunities,redirect
+2026-12-09T11:23:05+00:00,SOILL-KB-0073,added,https://www.soill2030.eu/publications,redirect
+2026-12-09T11:23:05+00:00,SOILL-KB-0074,added,https://www.soill2030.eu/video,redirect
+2026-12-09T11:23:05+00:00,SOILL-KB-0075,added,https://www.soill2030.eu/newsletters,redirect

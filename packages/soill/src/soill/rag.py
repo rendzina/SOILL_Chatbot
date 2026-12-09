@@ -19,6 +19,7 @@ from mistralai.models import AssistantMessage, SystemMessage, UserMessage
 from . import config as cfg
 from . import embeddings as emb
 from . import store_pg
+from . import time_sensitive
 from .chat_history import ChatTurn
 
 SYSTEM_RAG = (
@@ -62,7 +63,9 @@ SYSTEM_RAG = (
     "Earlier user and assistant turns may be included for follow-up questions only; "
     "interpret pronouns such as \"that\" or \"those\" from the prior turn when answering. "
     "Ground every factual claim in the numbered context excerpts, not in chat history alone. "
-    "Use UK English spelling in your answers. "
+    "Use UK English spelling in your answers.\n"
+    + time_sensitive.prompt_block()
+    + "\n"
     "After the main answer, append exactly three concise follow-up questions the user "
     "might ask next. Put them in this block (no citations inside the block):\n"
     "<<SUGGESTED>>\n"

@@ -39,6 +39,8 @@ build/
 data/*
 !data/.gitkeep
 !data/source_catalog.json
+!data/kb_register.csv
+!data/kb_changelog.csv
 
 # -----------------------------------------------------------------------------
 # Report output (soill-report PDFs)

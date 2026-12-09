@@ -6,6 +6,9 @@ requires-python = ">=3.11,<3.14"
 dependencies = [
     "soill",
     "wordcloud>=1.9.6",
+    "openpyxl>=3.1",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
 ]
 
 [project.scripts]
@@ -15,6 +18,8 @@ soill-db-init = "db_init:main"
 soill-ocr-preprocess = "ocr_preprocess:main"
 soill-source-catalog = "sync_source_catalog:main"
 soill-purge-conversations = "purge_conversations:main"
+soill-kb-register = "kb_register:main"
+soill-scrape-web = "scrape_website:main"
 
 [tool.uv.sources]
 soill = { workspace = true }
