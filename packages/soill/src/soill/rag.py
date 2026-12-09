@@ -89,6 +89,28 @@ LIVING_LAB_MAP_SOURCE = (
     "atlas-mission-soil-living-lab-lighthouse.txt"
 )
 _LIVING_LAB_MAP_CHUNKS = 2
+# Full lists of living labs need many more excerpts than a normal answer.
+LIST_TOP_K = 30
+_LL_TOPIC = re.compile(
+    r"\b(?:living[\s-]labs?|lighthouses?)\b", re.IGNORECASE
+)
+_LIST_WORDS = re.compile(
+    r"\b(?:list|table|every|complete|full)\b"
+    r"|\ball\s+(?:the\s+|of\s+)?(?:living[\s-]labs?|lighthouses?)\b",
+    re.IGNORECASE,
+)
+# Added to the question when wants_living_lab_list() matches. The Atlas is a
+# map without a list, so the answer must come from the excerpts, not the Atlas.
+LIVING_LAB_LIST_NOTE = (
+    "Note for this question: the user wants a list of Mission Soil Living Labs. "
+    "List every living lab named in the excerpts, in a Markdown table with the "
+    "columns name, country, project and land use where the excerpts give them. "
+    "Do not say you lack information when the excerpts name labs; list those and "
+    "say the list may not be complete. After the table, point the user to the Atlas "
+    "(its excerpt is included) for locations and contact details. In the "
+    "<<SUGGESTED>> block, make one follow-up ask to see the living labs on the map, "
+    "for example 'Where can I see all the living labs on the map?'."
+)
 # Added to the question only when wants_living_lab_map() matches.
 LIVING_LAB_MAP_NOTE = (
     "Note for this question: the user wants to find, list or locate living labs "
@@ -326,6 +348,12 @@ def wants_living_lab_map(question: str) -> bool:
     return any(p.search(text) for p in _LIVING_LAB_MAP_PATTERNS)
 
 
+def wants_living_lab_list(question: str) -> bool:
+    """True for requests for a list or table of living labs."""
+    text = question or ""
+    return bool(_LL_TOPIC.search(text) and _LIST_WORDS.search(text))
+
+
 def _pin_living_lab_map(chunk_ids: list[str], top_k: int) -> list[str]:
     """Put the Atlas page's first chunks at the front, then the rest, capped."""
     pinned = store_pg.fetch_chunk_ids_for_source(
@@ -409,6 +437,9 @@ def answer_question(
     k = int(top_k or cfg.RAG_TOP_K)
     client: Mistral = emb.get_client()
     search_query = _retrieval_query(user_message, history)
+    is_list = wants_living_lab_list(search_query)
+    if is_list:
+        k = max(k, LIST_TOP_K)
     sources, context_block = retrieve(client, search_query, k)
     if not context_block:
         return RAGResult(
@@ -421,7 +452,9 @@ def answer_question(
             top_k=k,
         )
     user_block = f"Question: {user_message}\n\nContext:\n{context_block}"
-    if wants_living_lab_map(search_query):
+    if is_list:
+        user_block += "\n\n" + LIVING_LAB_LIST_NOTE
+    elif wants_living_lab_map(search_query):
         user_block += "\n\n" + LIVING_LAB_MAP_NOTE
     messages = _build_chat_messages(user_block, history)
     chat = client.chat.complete(
