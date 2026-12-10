@@ -305,24 +305,25 @@ def fetch_embeddings_matrix_ordered(chunk_ids: Sequence[str]) -> np.ndarray:
 
 def insert_conversation(doc: Dict[str, Any]) -> int:
     table = sql.Identifier(cfg.SOILL_CONVERSATIONS_TABLE)
+    payload = {**doc, "no_answer": bool(doc.get("no_answer", False))}
     query = sql.SQL(
         """
         INSERT INTO {table} (
             created_at, thread_id, session_id, visitor_fingerprint,
             client_type, question, answer, error, cited_sources_count,
-            rag_top_k, chat_model, embed_model, client_ip, user_agent,
-            forwarded_for
+            no_answer, rag_top_k, chat_model, embed_model, client_ip,
+            user_agent, forwarded_for
         ) VALUES (
             %(created_at)s, %(thread_id)s, %(session_id)s,
             %(visitor_fingerprint)s, %(client_type)s, %(question)s,
-            %(answer)s, %(error)s, %(cited_sources_count)s, %(rag_top_k)s,
-            %(chat_model)s, %(embed_model)s, %(client_ip)s, %(user_agent)s,
-            %(forwarded_for)s
+            %(answer)s, %(error)s, %(cited_sources_count)s, %(no_answer)s,
+            %(rag_top_k)s, %(chat_model)s, %(embed_model)s, %(client_ip)s,
+            %(user_agent)s, %(forwarded_for)s
         ) RETURNING id
         """
     ).format(table=table)
     conn = get_connection()
-    row = conn.execute(query, doc).fetchone()
+    row = conn.execute(query, payload).fetchone()
     conn.commit()
     return int(row["id"]) if row else 0
 
@@ -340,6 +341,23 @@ def ensure_feedback_columns() -> None:
                     type=sql.SQL(column_type),
                 )
             )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def ensure_no_answer_column() -> None:
+    """Add the no_answer column to the conversations table if missing (idempotent)."""
+    table = sql.Identifier(cfg.SOILL_CONVERSATIONS_TABLE)
+    conn = get_connection()
+    try:
+        conn.execute(
+            sql.SQL(
+                "ALTER TABLE {table} ADD COLUMN IF NOT EXISTS no_answer "
+                "BOOLEAN NOT NULL DEFAULT FALSE"
+            ).format(table=table)
+        )
         conn.commit()
     except Exception:
         conn.rollback()

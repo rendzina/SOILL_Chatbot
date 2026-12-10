@@ -56,13 +56,14 @@ _extra_origins = [
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Prepare the feedback columns and run the retention purge once on startup."""
+    """Prepare optional conversation columns and run the retention purge on startup."""
     try:
         from soill import store_pg
 
         store_pg.ensure_feedback_columns()
+        store_pg.ensure_no_answer_column()
     except Exception as exc:
-        logger.warning("Feedback columns check skipped: %s", exc)
+        logger.warning("Conversation columns check skipped: %s", exc)
     try:
         from soill.conversation_log import purge_expired_conversations
 

@@ -51,6 +51,7 @@ class ChatResponse:
     suggested_questions: list[str] | None = None
     error: str | None = None
     message_id: int | None = None  # Conversation row ID, used to attach feedback.
+    no_answer: bool = False
 
 
 def _source_ref_to_chat_source(source: SourceRef) -> ChatSource:
@@ -122,22 +123,27 @@ class ChatService:
             )
 
         answer_text, suggested = split_suggested_questions(result.answer)
-        allowed_links = _allowed_links(result.sources, history)
-        answer_text, removed_links = enforce_allowed_links(answer_text, allowed_links)
-        if removed_links:
-            logger.warning(
-                "Removed %d web address(es) not found in the context: %s",
-                len(removed_links),
-                ", ".join(removed_links),
-            )
-        answer_text = normalise_markdown_tables(answer_text)
-        cited = sources_cited_in_answer(answer_text, result.sources)
-        chat_sources = [_source_ref_to_chat_source(s) for s in cited]
+        if result.no_answer:
+            suggested = []
+            chat_sources: list[ChatSource] = []
+        else:
+            allowed_links = _allowed_links(result.sources, history)
+            answer_text, removed_links = enforce_allowed_links(answer_text, allowed_links)
+            if removed_links:
+                logger.warning(
+                    "Removed %d web address(es) not found in the context: %s",
+                    len(removed_links),
+                    ", ".join(removed_links),
+                )
+            answer_text = normalise_markdown_tables(answer_text)
+            cited = sources_cited_in_answer(answer_text, result.sources)
+            chat_sources = [_source_ref_to_chat_source(s) for s in cited]
 
         message_id = log_interaction(
             question=text,
             answer=answer_text,
             cited_sources_count=len(chat_sources),
+            no_answer=result.no_answer,
             client=client,
         )
 
@@ -147,4 +153,5 @@ class ChatService:
             top_k=result.top_k,
             suggested_questions=suggested,
             message_id=message_id,
+            no_answer=result.no_answer,
         )

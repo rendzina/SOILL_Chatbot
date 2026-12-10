@@ -51,6 +51,7 @@ class ChatResponseBody(BaseModel):
     suggested_questions: list[str] = Field(default_factory=list)
     error: Optional[str] = None
     message_id: Optional[int] = None
+    no_answer: bool = False
 
 
 class FeedbackRequest(BaseModel):
@@ -118,6 +119,7 @@ async def chat(request: Request, body: ChatRequest) -> ChatResponseBody:
         suggested_questions=response.suggested_questions or [],
         error=response.error,
         message_id=response.message_id,
+        no_answer=response.no_answer,
     )
 
 

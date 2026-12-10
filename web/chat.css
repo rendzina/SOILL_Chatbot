@@ -525,6 +525,27 @@ body.chat-page {
   background: #f4faf6;
 }
 
+.no-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.no-answer__img {
+  width: 88px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.no-answer__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.no-answer__link-row {
+  margin: 0.5rem 0 0;
+}
+
 .chat-footer {
   padding: 0.75rem 1.25rem 1rem;
   border-top: 1px solid var(--soill-border);

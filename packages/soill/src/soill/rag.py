@@ -24,12 +24,24 @@ from . import store_pg
 from . import time_sensitive
 from .chat_history import ChatTurn
 
+NO_ANSWER_SENTINEL = "<<NO_ANSWER>>"
+DEFAULT_NO_ANSWER_MESSAGE = (
+    "I could not find enough information in the SOILL knowledge base to "
+    "answer that question."
+)
+
 SYSTEM_RAG = (
     "You are the SOILL public assistant for the EU Mission Soil Living Labs and "
     "Lighthouses programme. You help users understand living labs, lighthouses, "
     "and soil health innovation from start to scale. "
-    "Answer only using the numbered context excerpts below. If the answer is not "
-    "in the context, say you do not have enough information. "
+    "Answer only using the numbered context excerpts below. "
+    f"If the context excerpts do not contain enough information to answer the "
+    f"question, do not improvise or guess: start your reply with the exact token "
+    f"{NO_ANSWER_SENTINEL} on the first line, followed by a short, polite message "
+    "(one or two sentences) in the same language as the user's question "
+    "explaining that you cannot find that information in the SOILL knowledge "
+    f"base. Do not add citations, links, or <<SUGGESTED>> questions when using "
+    f"{NO_ANSWER_SENTINEL}. "
     "Cite only context you actually rely on: place markers such as [1] or [2, 3] "
     "immediately next to the sentences they support. Use numeric markers only inside "
     "brackets—do not add page numbers or paragraph symbols inside the brackets "
@@ -178,6 +190,53 @@ class RAGResult:
     answer: str
     sources: list[SourceRef]
     top_k: int
+    no_answer: bool = False
+
+
+def parse_no_answer(text: str) -> tuple[bool, str]:
+    """
+    Detect the ``<<NO_ANSWER>>`` sentinel and strip it from the model reply.
+
+    Returns ``(is_no_answer, cleaned_text)``.
+    """
+    raw = (text or "").strip()
+    if NO_ANSWER_SENTINEL not in raw:
+        return False, raw
+    cleaned = raw.replace(NO_ANSWER_SENTINEL, "").strip()
+    if not cleaned:
+        cleaned = DEFAULT_NO_ANSWER_MESSAGE
+    return True, cleaned
+
+
+def _no_answer_message(client: Mistral, user_message: str) -> str:
+    """
+    Ask the model for a short, polite no-answer reply in the user's language
+    without providing any knowledge-base context (prevents improvisation).
+    """
+    prompt = (
+        "Reply in the exact same language as the user's message with one or two "
+        "short, polite sentences explaining that you cannot find enough "
+        "information in the SOILL knowledge base to answer their question. "
+        "Do not answer the question, do not guess, and do not include links."
+    )
+    try:
+        chat = client.chat.complete(
+            model=cfg.MISTRAL_CHAT_MODEL,
+            messages=[
+                SystemMessage(content=prompt),
+                UserMessage(content=user_message),
+            ],  # type: ignore[arg-type]
+            temperature=0.0,
+            max_tokens=100,
+        )
+        if chat and chat.choices:
+            content = chat.choices[0].message.content  # type: ignore[union-attr, index]
+            reply = _assistant_content_to_str(content).strip()
+            if reply:
+                return reply
+    except Exception:
+        pass
+    return DEFAULT_NO_ANSWER_MESSAGE
 
 
 def _mmr_indices(sim_q: np.ndarray, v_mat: np.ndarray, k: int, lam: float) -> list[int]:
@@ -233,7 +292,7 @@ def _assistant_content_to_str(content: Union[str, list, None]) -> str:
 
 def retrieve(
     client: Mistral, question: str, top_k: int
-) -> tuple[list[SourceRef], str]:
+) -> tuple[list[SourceRef], str, float]:
     n_vec = store_pg.count_chunks()
     if not n_vec:
         raise FileNotFoundError(
@@ -257,7 +316,9 @@ def retrieve(
     hits = store_pg.search_similar(q_flat, fetch_k)
     chunk_ids_order, hit_by_id = _deduped_chunk_ids_from_hits(hits)
     if not chunk_ids_order:
-        return [], ""
+        return [], "", 0.0
+
+    max_similarity = max((float(h["similarity"]) for h in hits), default=0.0)
 
     ch_ids_unique: list[str]
     if use_mmr and len(chunk_ids_order) > top_k:
@@ -318,7 +379,7 @@ def retrieve(
         context_lines.append(
             _format_context_line(n, base, label, text, public_url if is_public else None)
         )
-    return sources, "\n\n".join(context_lines)
+    return sources, "\n\n".join(context_lines), max_similarity
 
 
 def wants_living_lab_map(question: str) -> bool:
@@ -467,7 +528,7 @@ def answer_question(
 
     client: Mistral = emb.get_client()
     search_query = _retrieval_query(user_message, history)
-    sources, context_block = retrieve(client, search_query, k)
+    sources, context_block, max_similarity = retrieve(client, search_query, k)
     if not context_block:
         return RAGResult(
             answer=(
@@ -477,6 +538,13 @@ def answer_question(
             ),
             sources=[],
             top_k=k,
+        )
+    if max_similarity < cfg.RAG_MIN_SIMILARITY:
+        return RAGResult(
+            answer=_no_answer_message(client, user_message),
+            sources=[],
+            top_k=k,
+            no_answer=True,
         )
     user_block = f"Question: {user_message}\n\nContext:\n{context_block}"
     if wants_living_lab_map(search_query):
@@ -491,4 +559,12 @@ def answer_question(
         return RAGResult(answer="No response from the model.", sources=sources, top_k=k)
     content = chat.choices[0].message.content  # type: ignore[union-attr, index]
     text = _assistant_content_to_str(content)
-    return RAGResult(answer=text.strip(), sources=sources, top_k=k)
+    is_no_answer, cleaned = parse_no_answer(text)
+    if is_no_answer:
+        return RAGResult(
+            answer=cleaned,
+            sources=[],
+            top_k=k,
+            no_answer=True,
+        )
+    return RAGResult(answer=cleaned, sources=sources, top_k=k)

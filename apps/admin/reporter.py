@@ -141,9 +141,10 @@ def _expand_entry_lines(meta: dict[str, Any]) -> list[tuple[str, bool]]:
         else:
             parts.append(f"session {sid}")
     lines.append((" · ".join(parts), False))
+    no_answer_tag = " | No answer: yes" if meta.get("no_answer") else ""
     lines.append(
         (
-            f"Cited sources: {meta.get('cited_sources_count', 0)} | "
+            f"Cited sources: {meta.get('cited_sources_count', 0)}{no_answer_tag} | "
             f"models chat/embed: {meta.get('chat_model', '')} / "
             f"{meta.get('embed_model', '')}",
             False,
@@ -185,8 +186,10 @@ def _compute_statistics(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if tid:
             threads.add(str(tid))
     sorted_days = sorted(by_day.items())
+    no_answer_count = sum(1 for r in rows if r.get("no_answer"))
     return {
         "n": len(rows),
+        "no_answer_count": no_answer_count,
         "unique_sessions": len(sessions),
         "unique_ips": len(ips),
         "unique_threads": len(threads),
@@ -378,6 +381,7 @@ def _summary_paragraph(stats: dict[str, Any], rows: list[dict[str, Any]]) -> str
             "Adjust the date range or ensure chat logging is enabled, then run this reporter again."
         )
     n = stats["n"]
+    no_ans = stats.get("no_answer_count", 0)
     fs, fi, ft = (
         stats["unique_sessions"],
         stats["unique_ips"],
@@ -386,7 +390,8 @@ def _summary_paragraph(stats: dict[str, Any], rows: list[dict[str, Any]]) -> str
     fd = _fmt_uk_date(stats["first_date"])
     ld = _fmt_uk_date(stats["last_date"])
     return (
-        f"This export contains {n} conversation record(s). "
+        f"This export contains {n} conversation record(s), of which {no_ans} "
+        f"could not be answered from the knowledge base (no-answer fallback). "
         f"Approximately {fs} distinct Chainlit session(s) contributed rows; "
         f"{fi} distinct client IP address(es) and {ft} distinct thread id(s) were observed "
         f"where those fields were recorded. "

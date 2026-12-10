@@ -15,6 +15,10 @@ const REQUEST_TIMEOUT_MS = 60000;
 const CONNECTION_LOST_TEXT = "Connection lost. Please try again.";
 const BUSY_TEXT = "The service is busy. Please wait a moment and try again.";
 const GENERIC_ERROR_TEXT = "Something went wrong. Please try again.";
+const NO_ANSWER_RESOURCES_URL = "https://www.soill2030.eu/soill-resources";
+const NO_ANSWER_IMG_SRC = window.location.pathname.includes("/soill2030-demo/chat/")
+  ? "../../assets/SOILL_dont_know.svg"
+  : "assets/SOILL_dont_know.svg";
 
 const THUMB_UP_ICON =
   '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
@@ -906,7 +910,7 @@ function appendErrorMessage(text, message) {
   retryBtn.focus({ preventScroll: true });
 }
 
-function appendMessage(role, content, sources, suggestedQuestions, messageId) {
+function appendMessage(role, content, sources, suggestedQuestions, messageId, noAnswer = false) {
   hideWelcome();
 
   const div = document.createElement("article");
@@ -915,7 +919,22 @@ function appendMessage(role, content, sources, suggestedQuestions, messageId) {
   if (role === "assistant") {
     const body = document.createElement("div");
     body.className = "message__body";
-    body.innerHTML = formatAssistantContent(content, sources || []);
+    if (noAnswer) {
+      div.classList.add("message--no-answer");
+      body.innerHTML = `
+        <div class="no-answer">
+          <img class="no-answer__img" src="${NO_ANSWER_IMG_SRC}" alt="">
+          <div class="no-answer__content">
+            ${formatAssistantContent(content, [])}
+            <p class="no-answer__link-row">
+              <a class="answer-link" href="${NO_ANSWER_RESOURCES_URL}" target="_blank" rel="noopener noreferrer">${NO_ANSWER_RESOURCES_URL}</a>
+            </p>
+          </div>
+        </div>
+      `;
+    } else {
+      body.innerHTML = formatAssistantContent(content, sources || []);
+    }
     div.appendChild(body);
 
     body.querySelectorAll(".citation-badge").forEach((badge) => {
@@ -1080,12 +1099,15 @@ async function sendMessage(message) {
         data.answer,
         data.sources,
         data.suggested_questions,
-        data.message_id
+        data.message_id,
+        Boolean(data.no_answer)
       );
       const publicCount = (data.sources || []).filter((s) => s.public_url).length;
-      let statusText = data.sources?.length
-        ? `Answered using ${data.sources.length} cited source(s).`
-        : "Answer ready.";
+      let statusText = data.no_answer
+        ? "No matching information found in the knowledge base."
+        : data.sources?.length
+          ? `Answered using ${data.sources.length} cited source(s).`
+          : "Answer ready.";
       if (publicCount > 0) {
         statusText += ` Expand Sources below for ${publicCount} public link(s).`;
       }

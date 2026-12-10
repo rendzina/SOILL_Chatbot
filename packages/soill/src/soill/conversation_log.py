@@ -42,6 +42,7 @@ def log_interaction(
     answer: Optional[str] = None,
     error: Optional[str] = None,
     cited_sources_count: int = 0,
+    no_answer: bool = False,
     rag_top_k: Optional[int] = None,
     client: Union[ClientMetadata, dict[str, Any], None] = None,
 ) -> Optional[int]:
@@ -66,6 +67,7 @@ def log_interaction(
         "answer": answer,
         "error": error,
         "cited_sources_count": cited_sources_count,
+        "no_answer": bool(no_answer),
         "rag_top_k": rag_top_k if rag_top_k is not None else cfg.RAG_TOP_K,
         "chat_model": cfg.MISTRAL_CHAT_MODEL,
         "embed_model": cfg.MISTRAL_EMBED_MODEL,
