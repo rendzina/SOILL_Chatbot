@@ -410,7 +410,12 @@ def _retrieval_query(
     if not _is_follow_up_question(user_message):
         return user_message
 
-    combined = " ".join(prior_questions + [user_message.strip()])
+    # Skip repeated questions so asking the same thing again does not double the query.
+    parts: list[str] = []
+    for text in prior_questions + [user_message.strip()]:
+        if text not in parts:
+            parts.append(text)
+    combined = " ".join(parts)
     max_len = cfg.CHAT_HISTORY_RETRIEVAL_MAX_CHARS
     if len(combined) > max_len:
         combined = combined[-max_len:]

@@ -13,6 +13,7 @@ mislabelling (such as listing an Irish lab under the United Kingdom).
 from __future__ import annotations
 
 import csv
+import logging
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -21,6 +22,8 @@ from typing import Optional, Sequence
 
 from . import config as cfg
 from .chat_history import ChatTurn
+
+logger = logging.getLogger(__name__)
 
 ROSTER_CSV: Path = cfg.DATA_DIR / "living_labs_roster.csv"
 ROSTER_SOURCE_PATH: str = (
@@ -120,7 +123,8 @@ _NON_LIST_HINTS = re.compile(
     r"\b(?:contact|join|apply|funding|proposal|criteria|eligibility|how\s+do\s+i|"
     r"how\s+to|focus(?:es|ing)?\s+on|olive|vineyard|urban\s+soil|carbon|"
     r"biodiversity|erosion|pollution|challenge|objective|difference|what\s+is|"
-    r"methodolog|monitor|evaluat|mentor|helpdesk|2026|2027|newer|new\b)\b",
+    r"methodolog|monitor|evaluat|mentors?|contacts?|coordinators?|helpdesk|"
+    r"2026|2027|newer|new\b)\b",
     re.IGNORECASE,
 )
 _SHORT_FOLLOWUP = re.compile(
@@ -149,6 +153,12 @@ class RosterRow:
 def load_roster() -> tuple[RosterRow, ...]:
     """Load the canonical living labs roster from CSV."""
     if not ROSTER_CSV.is_file():
+        # Without the file, list questions silently fall back to retrieval.
+        # Log once per process so the gap is visible in the server logs.
+        logger.error(
+            "Living labs roster not found at %s; list questions will use retrieval.",
+            ROSTER_CSV,
+        )
         return ()
     rows: list[RosterRow] = []
     with ROSTER_CSV.open("r", encoding="utf-8", newline="") as fh:

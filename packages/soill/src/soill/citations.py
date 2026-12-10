@@ -11,10 +11,9 @@ from typing import Iterable
 
 from .rag import SourceRef
 
-_SUGGESTED_BLOCK = re.compile(
-    r"<<SUGGESTED>>\s*(.*?)\s*<<END>>\s*$",
-    re.DOTALL | re.IGNORECASE,
-)
+# The model sometimes omits the closing <<END>>, so the block may run to the end.
+_SUGGESTED_MARKER = re.compile(r"<<SUGGESTED>>", re.IGNORECASE)
+_SUGGESTED_END = re.compile(r"<<END>>", re.IGNORECASE)
 _MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
 # A bare URL that is not already inside a Markdown link's brackets.
 _BARE_URL = re.compile(r"(?<![(\w/])(https?://[^\s<>\"')\]]+)")
@@ -76,12 +75,21 @@ def split_suggested_questions(answer: str) -> tuple[str, list[str]]:
     if not text:
         return "", []
 
-    match = _SUGGESTED_BLOCK.search(text)
-    if not match:
+    marker = _SUGGESTED_MARKER.search(text)
+    if not marker:
         return text, []
 
-    main_answer = text[: match.start()].strip()
-    block = match.group(1).strip()
+    # Everything before the marker is the answer. The block runs to the first
+    # <<END>> if there is one, otherwise to the end of the text.
+    main_answer = text[: marker.start()].strip()
+    rest = text[marker.end():]
+    end = _SUGGESTED_END.search(rest)
+    block = (rest[: end.start()] if end else rest).strip()
+    return main_answer, _questions_from_block(block)
+
+
+def _questions_from_block(block: str) -> list[str]:
+    """Plain follow-up questions from the lines of a <<SUGGESTED>> block."""
     questions: list[str] = []
 
     for line in block.splitlines():
@@ -97,7 +105,7 @@ def split_suggested_questions(answer: str) -> tuple[str, list[str]]:
         if cleaned:
             questions.append(cleaned)
 
-    return main_answer, questions[:3]
+    return questions[:3]
 
 
 def sources_cited_in_answer(answer: str, sources: list[SourceRef]) -> list[SourceRef]:

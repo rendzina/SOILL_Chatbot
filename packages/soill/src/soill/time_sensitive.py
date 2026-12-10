@@ -61,6 +61,17 @@ _DIRECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        # Event word and recency word anywhere in the question, for example
+        # "where to get the lates events on SOILL" or "what events recent are available".
+        "events",
+        re.compile(
+            r"^(?=.*\b(?:events?|webinars?|info\s*days?|bootcamps?)\b)"
+            r"(?=.*\b(?:upcoming|future|next|recent|latest|lates|last|past|current|"
+            r"scheduled|coming|forthcoming|planned|available|newest)\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "news",
         re.compile(
             r"\b(?:latest|recent|current|upcoming|any)\s+(?:soill\s+)?(?:news|announcements?)\b"

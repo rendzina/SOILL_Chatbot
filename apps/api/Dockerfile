@@ -8,6 +8,8 @@ COPY pyproject.toml uv.lock ./
 COPY packages ./packages
 COPY apps ./apps
 COPY web ./web
+# Canonical living labs roster used for list questions (see packages/soill/.../living_labs_roster.py).
+COPY data/living_labs_roster.csv ./data/living_labs_roster.csv
 
 RUN uv sync --package soill-api --no-dev
 
