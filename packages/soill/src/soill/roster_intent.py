@@ -83,11 +83,10 @@ def _system_prompt() -> str:
         '  - "roster_list": the user wants a list or table of Mission Soil Living '
         "Labs from the roster, optionally filtered by country, biogeographical "
         "region or project. Recognise abbreviations and informal wording.\n"
-        '  - "clarify": the question asks for living lab information, but it is '
-        "genuinely unclear which of two or three roster lists the user wants "
-        "(for example, the whole roster or one country). Use this only when you "
-        "are genuinely unsure. Never use it for maps, locations or the Atlas, "
-        "contacts, or questions about one named lab.\n"
+        '  - "clarify": the question is unclear, ambiguous, or uses typos or '
+        "abbreviations you are not sure about, so you cannot tell which of "
+        "two or three things the user wants. Never use clarify for maps, "
+        "locations or the Atlas, contacts, or questions about one named lab.\n"
         '  - "other": anything else, including what a living lab is, funding, '
         "criteria, contacts, events, news, maps and locations, the work of one "
         "named lab, and any list filtered by a topic, crop, land use, host, or "
@@ -96,9 +95,9 @@ def _system_prompt() -> str:
         '- "region": one value from the region list, or null.\n'
         '- "project": one value from the project list, or null.\n'
         '- "message": for "clarify" only, one short sentence saying you are not '
-        "sure what they mean. Otherwise an empty string.\n"
-        '- "options": for "clarify" only, up to three complete questions that '
-        "the assistant can answer. Otherwise an empty list.\n"
+        "quite sure what they mean. Otherwise an empty string.\n"
+        '- "options": for "clarify" only, up to three close potential questions '
+        "the user might have meant. Otherwise an empty list.\n"
         "Write \"message\" and \"options\" in the same language as the user's "
         "question (English for English questions).\n"
         "A roster_list answer can filter only by country, region and project. "
@@ -235,7 +234,13 @@ def classify(
 
 def clarify_answer(intent: RosterIntent) -> str:
     """Markdown answer with the clarifying options in the <<SUGGESTED>> block."""
-    lines = [intent.message, "", "<<SUGGESTED>>"]
+    message = intent.message.strip()
+    if "reword" not in message.lower() and "rephrase" not in message.lower():
+        message = (
+            f"{message} Pick one of the options below, or reword your "
+            "question if none of them match."
+        )
+    lines = [message, "", "<<SUGGESTED>>"]
     lines.extend(f"- {option}" for option in intent.options)
     lines.append("<<END>>")
     return "\n".join(lines)

@@ -26,9 +26,14 @@ from . import time_sensitive
 from .chat_history import ChatTurn
 
 NO_ANSWER_SENTINEL = "<<NO_ANSWER>>"
+CLARIFY_SENTINEL = "<<CLARIFY>>"
 DEFAULT_NO_ANSWER_MESSAGE = (
     "I could not find enough information in the SOILL knowledge base to "
     "answer that question."
+)
+DEFAULT_CLARIFY_MESSAGE = (
+    "I am not quite sure what you mean. Pick one of the options below, or "
+    "reword your question if none of them match."
 )
 
 SYSTEM_RAG = (
@@ -36,8 +41,19 @@ SYSTEM_RAG = (
     "Lighthouses programme. You help users understand living labs, lighthouses, "
     "and soil health innovation from start to scale. "
     "Answer only using the numbered context excerpts below. "
-    f"If the context excerpts do not contain enough information to answer the "
-    f"question, do not improvise or guess: start your reply with the exact token "
+    f"If the user's question seems related to SOILL, Mission Soil, living labs, "
+    f"or lighthouses, but is unclear, ambiguous, or has typos or unfamiliar "
+    f"abbreviations so you are not very sure what they mean, do NOT say you "
+    f"cannot find it in the knowledge base: start your reply with the exact "
+    f"token {CLARIFY_SENTINEL} on the first line, followed by one short polite "
+    "sentence in the user's language saying you are not quite sure what they "
+    "mean and inviting them to pick one of the options below or reword their "
+    "question if none match. Then include a <<SUGGESTED>> ... <<END>> block "
+    "with three close potential questions the user might have meant. Do not "
+    f"add citations or links when using {CLARIFY_SENTINEL}. "
+    f"If the question is clear (or clearly outside SOILL's scope) and the "
+    f"context excerpts do not contain enough information to answer it, "
+    f"do not improvise or guess: start your reply with the exact token "
     f"{NO_ANSWER_SENTINEL} on the first line, followed by a short, polite message "
     "(one or two sentences) in the same language as the user's question "
     "explaining that you cannot find that information in the SOILL knowledge "
@@ -206,6 +222,21 @@ def parse_no_answer(text: str) -> tuple[bool, str]:
     cleaned = raw.replace(NO_ANSWER_SENTINEL, "").strip()
     if not cleaned:
         cleaned = DEFAULT_NO_ANSWER_MESSAGE
+    return True, cleaned
+
+
+def parse_clarify(text: str) -> tuple[bool, str]:
+    """
+    Detect the ``<<CLARIFY>>`` sentinel and strip it from the model reply.
+
+    Returns ``(is_clarify, cleaned_text)``.
+    """
+    raw = (text or "").strip()
+    if CLARIFY_SENTINEL not in raw:
+        return False, raw
+    cleaned = raw.replace(CLARIFY_SENTINEL, "").strip()
+    if not cleaned:
+        cleaned = DEFAULT_CLARIFY_MESSAGE
     return True, cleaned
 
 
@@ -543,6 +574,14 @@ def answer_question(
         return RAGResult(answer="No response from the model.", sources=sources, top_k=k)
     content = chat.choices[0].message.content  # type: ignore[union-attr, index]
     text = _assistant_content_to_str(content)
+    is_clarify, clarify_text = parse_clarify(text)
+    if is_clarify:
+        return RAGResult(
+            answer=clarify_text,
+            sources=[],
+            top_k=k,
+            no_answer=False,
+        )
     is_no_answer, cleaned = parse_no_answer(text)
     if is_no_answer:
         return RAGResult(
