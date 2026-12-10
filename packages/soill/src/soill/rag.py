@@ -448,6 +448,16 @@ def answer_question(
 ) -> RAGResult:
     k = int(top_k or cfg.RAG_TOP_K)
 
+    # Answer direct time-sensitive queries (events, news, newsletters, etc.)
+    # deterministically with the live SOILL website link.
+    redirect = time_sensitive.match_redirect(user_message)
+    if redirect is not None:
+        return RAGResult(
+            answer=time_sensitive.format_redirect_answer(redirect),
+            sources=[],
+            top_k=k,
+        )
+
     # Answer structured living-lab list and country/region/project filter
     # questions directly from the canonical CSV roster (no LLM hallucination).
     roster_query = living_labs_roster.parse_roster_query(user_message, history)

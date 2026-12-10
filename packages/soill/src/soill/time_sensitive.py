@@ -11,7 +11,9 @@ register shows every page the bot redirects to.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,93 @@ REDIRECTS: tuple[Redirect, ...] = (
     Redirect("newsletters", "SOILL newsletters or how to subscribe",
              "https://www.soill2030.eu/newsletters", "SOILL website – Newsletters"),
 )
+
+_REDIRECT_BY_KEY: dict[str, Redirect] = {r.key: r for r in REDIRECTS}
+
+# Deterministic patterns for direct time-sensitive queries so the bot always
+# points to the live page instead of replying "I do not have enough information".
+_DIRECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "events",
+        re.compile(
+            r"\b(?:upcoming|future|next|recent|latest|past|current|any|scheduled)\s+"
+            r"(?:soill\s+|mission\s+soil\s+)?(?:events?|webinars?|info\s*days?|"
+            r"bootcamps?|workshops?|conferences?|meetings?)\b"
+            r"|\b(?:events?\s+calendar|soill\s+events?|when\s+is\s+the\s+next\s+"
+            r"(?:event|webinar|info\s*day|bootcamp))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "news",
+        re.compile(
+            r"\b(?:latest|recent|current|upcoming|any)\s+(?:soill\s+)?(?:news|announcements?)\b"
+            r"|\bsoill\s+news\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "newsletters",
+        re.compile(
+            r"\bnewsletters?\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "video",
+        re.compile(
+            r"\b(?:soill\s+videos?|video\s+gallery|event\s+recordings?|webinar\s+recordings?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "matchmaking",
+        re.compile(
+            r"\b(?:upcoming|current|next|latest|any)\s+matchmaking\b"
+            r"|\bmatchmaking\s+(?:events?|opportunities)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+
+def match_redirect(question: str) -> Optional[Redirect]:
+    """Return the matching live-page Redirect for a direct time-sensitive query."""
+    q = (question or "").strip()
+    if not q:
+        return None
+    for key, pattern in _DIRECT_PATTERNS:
+        if pattern.search(q):
+            return _REDIRECT_BY_KEY[key]
+    return None
+
+
+def format_redirect_answer(redirect: Redirect) -> str:
+    """Deterministic Markdown answer pointing to the live SOILL page."""
+    if redirect.key == "events":
+        body = (
+            "### SOILL Events\n\n"
+            "Event schedules are updated regularly, so the chatbot does not list "
+            "individual dates. The most recent and upcoming events (including "
+            "webinars, info days and bootcamps) are listed here: "
+            f"[{redirect.url}]({redirect.url})"
+        )
+    else:
+        body = (
+            f"### {redirect.title}\n\n"
+            "This information is updated regularly on the SOILL website. "
+            f"You can find the most recent {redirect.label} here: "
+            f"[{redirect.url}]({redirect.url})"
+        )
+
+    return (
+        f"{body}\n\n"
+        "<<SUGGESTED>>\n"
+        "- Where can I see all the living labs on the map?\n"
+        "- What support does SOILL offer to applicants and Living Labs?\n"
+        "- What is the SOILL Helpdesk and how can it support my project?\n"
+        "<<END>>"
+    )
 
 
 def redirect_urls() -> frozenset[str]:
