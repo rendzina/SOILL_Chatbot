@@ -52,7 +52,7 @@ MISTRAL_EMBED_MODEL: str = os.environ.get("MISTRAL_EMBED_MODEL", "mistral-embed"
 MISTRAL_CHAT_MODEL: str = os.environ.get("MISTRAL_CHAT_MODEL", "mistral-small-latest")
 RAG_TOP_K: int = int(os.environ.get("RAG_TOP_K", "8"))
 RAG_MIN_SIMILARITY: float = min(
-    1.0, max(0.0, float(os.environ.get("RAG_MIN_SIMILARITY", "0.55")))
+    1.0, max(0.0, float(os.environ.get("RAG_MIN_SIMILARITY", "0.74")))
 )
 
 EMBEDDING_DIMENSION: int = int(os.environ.get("EMBEDDING_DIMENSION", "1024"))

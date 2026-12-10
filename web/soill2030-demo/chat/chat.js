@@ -196,10 +196,106 @@ function renderCitationBadges(inner, sources) {
     .map((label) => {
       const source = sources.find((item) => item.label === label);
       const title = source ? sourceDisplayName(source) : `Source ${label}`;
-      return `<button type="button" class="citation-badge" data-source-label="${label}" title="${escapeHtml(title)}">${label}</button>`;
+      return `<button type="button" class="citation-badge" data-source-label="${label}" aria-label="${escapeHtml(title)}">${label}</button>`;
     })
     .join("");
 }
+
+let citationPopoverEl = null;
+let citationHideTimer = null;
+
+function getCitationPopover() {
+  if (citationPopoverEl) {
+    return citationPopoverEl;
+  }
+  const el = document.createElement("div");
+  el.className = "citation-popover";
+  el.setAttribute("role", "tooltip");
+  el.hidden = true;
+  el.addEventListener("mouseenter", () => {
+    window.clearTimeout(citationHideTimer);
+  });
+  el.addEventListener("mouseleave", () => {
+    scheduleHideCitationPopover();
+  });
+  document.body.appendChild(el);
+  citationPopoverEl = el;
+  return el;
+}
+
+function hideCitationPopover() {
+  window.clearTimeout(citationHideTimer);
+  if (citationPopoverEl) {
+    citationPopoverEl.hidden = true;
+  }
+}
+
+function scheduleHideCitationPopover() {
+  window.clearTimeout(citationHideTimer);
+  citationHideTimer = window.setTimeout(hideCitationPopover, 180);
+}
+
+function showCitationPopover(badge, source, onJumpToSource) {
+  window.clearTimeout(citationHideTimer);
+  const popover = getCitationPopover();
+  const title = sourceDisplayName(source);
+  const location = formatLocation(source);
+
+  popover.innerHTML = "";
+
+  const titleEl = document.createElement("div");
+  titleEl.className = "citation-popover__title";
+  titleEl.textContent = `${source.label}. ${title}`;
+
+  const metaEl = document.createElement("div");
+  metaEl.className = "citation-popover__meta";
+  metaEl.textContent = location;
+
+  popover.append(titleEl, metaEl);
+
+  if (source.public_url) {
+    const link = document.createElement("a");
+    link.className = "citation-popover__link";
+    link.href = source.public_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open source ↗";
+    popover.appendChild(link);
+  } else {
+    const jumpBtn = document.createElement("button");
+    jumpBtn.type = "button";
+    jumpBtn.className = "citation-popover__link citation-popover__jump";
+    jumpBtn.textContent = "View in Sources ↓";
+    jumpBtn.addEventListener("click", () => {
+      hideCitationPopover();
+      onJumpToSource();
+    });
+    popover.appendChild(jumpBtn);
+  }
+
+  popover.hidden = false;
+
+  const rect = badge.getBoundingClientRect();
+  const popRect = popover.getBoundingClientRect();
+  const margin = 8;
+  let left = rect.left + rect.width / 2 - popRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
+  let top = rect.top - popRect.height - 6;
+  if (top < margin) {
+    top = rect.bottom + 6;
+  }
+  popover.style.left = `${Math.round(left)}px`;
+  popover.style.top = `${Math.round(top)}px`;
+}
+
+if (messagesEl) {
+  messagesEl.addEventListener("scroll", hideCitationPopover, { passive: true });
+}
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    hideCitationPopover();
+  }
+});
 
 function stripMarkdownHeading(line) {
   return (line || "").replace(/^#{1,6}\s+/, "").trim();
@@ -938,8 +1034,9 @@ function appendMessage(role, content, sources, suggestedQuestions, messageId, no
     div.appendChild(body);
 
     body.querySelectorAll(".citation-badge").forEach((badge) => {
-      badge.addEventListener("click", () => {
-        const label = badge.getAttribute("data-source-label");
+      const label = badge.getAttribute("data-source-label");
+      const source = (sources || []).find((item) => String(item.label) === String(label));
+      const jumpToSource = () => {
         // Look up within this answer only: source numbers repeat across the thread.
         const sourcesPanel = div.querySelector(".sources-panel");
         if (sourcesPanel && !sourcesPanel.open) {
@@ -953,7 +1050,15 @@ function appendMessage(role, content, sources, suggestedQuestions, messageId, no
           target.classList.add("is-highlighted");
           window.setTimeout(() => target.classList.remove("is-highlighted"), 1200);
         }
-      });
+      };
+
+      badge.addEventListener("click", jumpToSource);
+      if (source) {
+        badge.addEventListener("mouseenter", () => showCitationPopover(badge, source, jumpToSource));
+        badge.addEventListener("mouseleave", scheduleHideCitationPopover);
+        badge.addEventListener("focus", () => showCitationPopover(badge, source, jumpToSource));
+        badge.addEventListener("blur", scheduleHideCitationPopover);
+      }
     });
 
     const actions = document.createElement("div");

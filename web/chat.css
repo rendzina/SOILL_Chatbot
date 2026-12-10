@@ -332,6 +332,51 @@ body.chat-page {
   background: #b7e4c7;
 }
 
+.citation-popover {
+  position: fixed;
+  z-index: 1000;
+  max-width: 280px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--soill-border);
+  border-radius: 0.65rem;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--soill-text);
+}
+
+.citation-popover__title {
+  font-weight: 600;
+  color: var(--soill-green-dark);
+  margin-bottom: 0.15rem;
+}
+
+.citation-popover__meta {
+  font-size: 0.74rem;
+  color: var(--soill-muted);
+  margin-bottom: 0.35rem;
+}
+
+.citation-popover__link {
+  display: inline-block;
+  color: var(--soill-accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.citation-popover__link:hover {
+  color: var(--soill-green-dark);
+}
+
+.citation-popover__jump {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 .message__actions {
   display: flex;
   flex-wrap: wrap;
