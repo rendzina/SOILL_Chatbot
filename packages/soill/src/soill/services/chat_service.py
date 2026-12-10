@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 from .. import config as cfg
+from .. import site_directory
 from .. import time_sensitive
 from ..citations import (
     enforce_allowed_links,
@@ -81,6 +82,7 @@ def _allowed_links(
     earlier answer in the same thread (those came from earlier context).
     """
     allowed: set[str] = set(time_sensitive.redirect_urls())
+    allowed.update(site_directory.all_urls())
     allowed.update(s.public_url for s in sources if s.public_url)
     for turn in history or ():
         allowed.update(find_urls(turn.answer))

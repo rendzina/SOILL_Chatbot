@@ -9,7 +9,6 @@ Retrieval optionally applies MMR on a larger candidate pool from Postgres.
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Union
 
@@ -20,7 +19,8 @@ from mistralai.models import AssistantMessage, SystemMessage, UserMessage
 from . import config as cfg
 from . import embeddings as emb
 from . import living_labs_roster
-from . import roster_intent
+from . import query_router
+from . import site_directory
 from . import store_pg
 from . import time_sensitive
 from .chat_history import ChatTurn
@@ -100,8 +100,6 @@ SYSTEM_RAG = (
     "web address. If no excerpt gives an address for the content, do not give one; name "
     "the page or section instead. "
     "Use UK English spelling in your answers.\n"
-    + time_sensitive.prompt_block()
-    + "\n"
     "After the main answer, append exactly three concise follow-up questions the user "
     "might ask next. Put them in this block (no citations inside the block):\n"
     "<<SUGGESTED>>\n"
@@ -111,76 +109,7 @@ SYSTEM_RAG = (
     "<<END>>"
 )
 
-# The Atlas (interactive map) page holds the living lab locations. Semantic
-# search often ranks narrative chunks above it, so for discovery questions its
-# first chunks are always added to the context.
-LIVING_LAB_MAP_SOURCE = (
-    "SOILL website/Network and services/"
-    "atlas-mission-soil-living-lab-lighthouse.txt"
-)
-_LIVING_LAB_MAP_CHUNKS = 2
-# Added to the question only when wants_living_lab_map() matches.
-LIVING_LAB_MAP_NOTE = (
-    "Note for this question: the user wants to find, list or locate living labs "
-    "or lighthouses. Lead with the interactive Atlas of Mission Soil Living Labs "
-    "and Lighthouses (its excerpt is included). Say that it shows the location of "
-    "each living lab, lighthouse and experimental site, give its web address, then "
-    "add the other sources. In the <<SUGGESTED>> block, make one of the three "
-    "follow-up questions ask to see the living labs on the map, for example 'Where "
-    "can I see all the living labs on the map?'."
-)
-
-# Living lab / lighthouse as the thing being located or listed. Each pattern
-# needs a location or listing phrase, so questions about funding, criteria or
-# proposals do not match. Tested on labelled questions in both directions.
-_LL = r"(?:living[\s-]labs?|lighthouses?)"
-_NOT_CONTENT = (
-    r"(?!\s+(?:funding|proposals?|requirements?|criteria|costs?|budgets?|calls?|"
-    r"applications?|eligibility|indicators?|measure\w*|funded|examples?)\b)"
-)
-_LIVING_LAB_MAP_PATTERNS = (
-    # "list the living labs", "show me all living labs", "find living labs"
-    re.compile(
-        r"\b(?:list|show|locate|find|see|display)\s+(?:me\s+|us\s+)?"
-        r"(?:all\s+|the\s+|of\s+|any\s+|a\s+)*" + _LL + r"\b" + _NOT_CONTENT,
-        re.IGNORECASE,
-    ),
-    # "where to find out more on living labs"
-    re.compile(
-        r"\bfind\s+out\s+more\s+(?:on|about)\s+(?:the\s+)?" + _LL + r"\b"
-        + _NOT_CONTENT,
-        re.IGNORECASE,
-    ),
-    # "where are the living labs", "where can I see lighthouses"
-    re.compile(
-        r"\bwhere\s+(?:are|is|can\s+i\s+(?:find|see)|do\s+i\s+find)\s+"
-        r"(?:the\s+|all\s+|any\s+)*" + _LL + r"\b" + _NOT_CONTENT,
-        re.IGNORECASE,
-    ),
-    # "show where the living labs are"
-    re.compile(
-        r"\bwhere\s+(?:the\s+|all\s+|any\s+)*" + _LL + r"\s+(?:are|is)\b",
-        re.IGNORECASE,
-    ),
-    # "which living labs are in Spain"
-    re.compile(r"\bwhich\s+" + _LL + r"\s+(?:are|is)\b", re.IGNORECASE),
-    # "living lab map", "living labs list", "lighthouse locations"
-    re.compile(r"\b" + _LL + r"\s+(?:map|list|locations?)\b", re.IGNORECASE),
-    # "map of living labs", "atlas of the lighthouses"
-    re.compile(
-        r"\b(?:map|atlas)\s+of\s+(?:the\s+)?" + _LL + r"\b", re.IGNORECASE
-    ),
-    # "living labs on a map"
-    re.compile(
-        r"\b" + _LL + r"\b[^.?!]{0,25}?\bon\s+(?:a|the)\s+map\b",
-        re.IGNORECASE,
-    ),
-    # "what countries have living labs", "which regions have lighthouses"
-    re.compile(
-        r"\b(?:countries|country|regions?)\b[^.?!]{0,30}?\b" + _LL,
-        re.IGNORECASE,
-    ),
-)
+_PINNED_CHUNKS_PER_PAGE = 2
 
 _FOLLOWUP_HINTS = frozenset({
     "that", "those", "this", "these", "them", "they", "it", "its",
@@ -292,7 +221,10 @@ def _assistant_content_to_str(content: Union[str, list, None]) -> str:
 
 
 def retrieve(
-    client: Mistral, question: str, top_k: int
+    client: Mistral,
+    question: str,
+    top_k: int,
+    pinned_pages: Sequence[site_directory.SitePage] = (),
 ) -> tuple[list[SourceRef], str]:
     n_vec = store_pg.count_chunks()
     if not n_vec:
@@ -339,8 +271,8 @@ def retrieve(
     else:
         ch_ids_unique = chunk_ids_order[: min(top_k, len(chunk_ids_order))]
 
-    if wants_living_lab_map(question):
-        ch_ids_unique = _pin_living_lab_map(ch_ids_unique, top_k)
+    if pinned_pages:
+        ch_ids_unique = _pin_pages(ch_ids_unique, top_k, pinned_pages)
 
     rows = store_pg.fetch_chunks_by_ids(ch_ids_unique)
     meta_by_path = store_pg.fetch_document_metadata_batch(
@@ -381,17 +313,23 @@ def retrieve(
     return sources, "\n\n".join(context_lines)
 
 
-def wants_living_lab_map(question: str) -> bool:
-    """True for questions about finding, listing or locating living labs."""
-    text = question or ""
-    return any(p.search(text) for p in _LIVING_LAB_MAP_PATTERNS)
-
-
-def _pin_living_lab_map(chunk_ids: list[str], top_k: int) -> list[str]:
-    """Put the Atlas page's first chunks at the front, then the rest, capped."""
-    pinned = store_pg.fetch_chunk_ids_for_source(
-        LIVING_LAB_MAP_SOURCE, _LIVING_LAB_MAP_CHUNKS
-    )
+def _pin_pages(
+    chunk_ids: list[str],
+    top_k: int,
+    pages: Sequence[site_directory.SitePage],
+) -> list[str]:
+    """Put matched SOILL website pages' first chunks at the front, capped."""
+    pinned: list[str] = []
+    for page in pages:
+        if not page.source_path:
+            continue
+        for cid in store_pg.fetch_chunk_ids_for_source(
+            page.source_path, _PINNED_CHUNKS_PER_PAGE
+        ):
+            if cid not in pinned:
+                pinned.append(cid)
+    if not pinned:
+        return chunk_ids
     rest = [cid for cid in chunk_ids if cid not in pinned]
     return (pinned + rest)[:top_k]
 
@@ -512,45 +450,53 @@ def answer_question(
     history: Optional[Sequence[ChatTurn]] = None,
 ) -> RAGResult:
     k = int(top_k or cfg.RAG_TOP_K)
-
-    # Answer direct time-sensitive queries (events, news, newsletters, etc.)
-    # deterministically with the live SOILL website link.
-    redirect = time_sensitive.match_redirect(user_message)
-    if redirect is not None:
-        return RAGResult(
-            answer=time_sensitive.format_redirect_answer(redirect),
-            sources=[],
-            top_k=k,
-        )
-
-    # Answer structured living-lab list and country/region/project filter
-    # questions directly from the canonical CSV roster (no LLM hallucination).
     client: Mistral = emb.get_client()
-    # The model decides the intent first, so a topic filter such as "which labs
-    # work on cattle" is not turned into a full roster table by keyword matching.
-    # Roster filters are checked against the CSV values, so the table itself is
-    # still built deterministically. If the check fails, the keyword router runs.
-    intent = None
-    if cfg.ROSTER_INTENT_ENABLED and living_labs_roster.load_roster():
-        intent = roster_intent.classify(client, user_message, history)
-    if intent is not None:
-        if intent.action == roster_intent.ACTION_ROSTER_LIST:
-            answer = living_labs_roster.format_roster_answer(**intent.filters())
-            return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
-        if intent.action == roster_intent.ACTION_CLARIFY:
+
+    # Single unified router: picks live redirects, CSV roster tables, clarify
+    # options, or RAG + relevant SOILL website pages to pin and link.
+    decision = None
+    if cfg.ROSTER_INTENT_ENABLED:
+        decision = query_router.route_question(client, user_message, history)
+
+    matched_pages: tuple[site_directory.SitePage, ...] = ()
+    if decision is not None:
+        matched_pages = decision.pages
+        if decision.route == query_router.ROUTE_LIVE_REDIRECT and matched_pages:
             return RAGResult(
-                answer=roster_intent.clarify_answer(intent),
+                answer=site_directory.format_live_redirect_answer(matched_pages[0]),
+                sources=[],
+                top_k=k,
+            )
+        if (
+            decision.route == query_router.ROUTE_ROSTER_LIST
+            and living_labs_roster.load_roster()
+        ):
+            answer = living_labs_roster.format_roster_answer(**decision.filters())
+            return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
+        if decision.route == query_router.ROUTE_CLARIFY:
+            return RAGResult(
+                answer=query_router.clarify_answer(decision),
                 sources=[],
                 top_k=k,
             )
     else:
+        # Fallback if the router API call fails or is disabled.
+        redirect = time_sensitive.match_redirect(user_message)
+        if redirect is not None:
+            return RAGResult(
+                answer=time_sensitive.format_redirect_answer(redirect),
+                sources=[],
+                top_k=k,
+            )
         roster_query = living_labs_roster.parse_roster_query(user_message, history)
         if roster_query is not None and living_labs_roster.load_roster():
             answer = living_labs_roster.format_roster_answer(**roster_query)
             return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
 
     search_query = _retrieval_query(user_message, history)
-    sources, context_block = retrieve(client, search_query, k)
+    sources, context_block = retrieve(
+        client, search_query, k, pinned_pages=matched_pages
+    )
     if not context_block:
         return RAGResult(
             answer=(
@@ -562,8 +508,6 @@ def answer_question(
             top_k=k,
         )
     user_block = f"Question: {user_message}\n\nContext:\n{context_block}"
-    if wants_living_lab_map(search_query):
-        user_block += "\n\n" + LIVING_LAB_MAP_NOTE
     messages = _build_chat_messages(user_block, history)
     chat = client.chat.complete(
         model=cfg.MISTRAL_CHAT_MODEL,
@@ -590,4 +534,6 @@ def answer_question(
             top_k=k,
             no_answer=True,
         )
+    if matched_pages:
+        cleaned = site_directory.append_official_page_links(cleaned, matched_pages)
     return RAGResult(answer=cleaned, sources=sources, top_k=k)
