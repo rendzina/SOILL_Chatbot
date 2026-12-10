@@ -333,7 +333,12 @@ def ensure_feedback_columns() -> None:
     table = sql.Identifier(cfg.SOILL_CONVERSATIONS_TABLE)
     conn = get_connection()
     try:
-        for column, column_type in (("feedback", "SMALLINT"), ("feedback_at", "TIMESTAMPTZ")):
+        for column, column_type in (
+            ("feedback", "SMALLINT"),
+            ("feedback_at", "TIMESTAMPTZ"),
+            ("feedback_reason", "TEXT"),
+            ("feedback_comment", "TEXT"),
+        ):
             conn.execute(
                 sql.SQL("ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {type}").format(
                     table=table,
@@ -368,6 +373,8 @@ def update_conversation_feedback(
     conversation_id: int,
     session_id: str,
     rating: Optional[int],
+    reason: Optional[str] = None,
+    comment: Optional[str] = None,
 ) -> bool:
     """
     Store a helpful (1) or not helpful (-1) rating, or clear it (None).
@@ -380,13 +387,19 @@ def update_conversation_feedback(
         """
         UPDATE {table}
         SET feedback = %(rating)s,
-            feedback_at = %(rated_at)s
+            feedback_at = %(rated_at)s,
+            feedback_reason = %(reason)s,
+            feedback_comment = %(comment)s
         WHERE id = %(id)s AND session_id = %(session_id)s
         """
     ).format(table=table)
+    clean_reason = (reason or "").strip() or None if rating == -1 else None
+    clean_comment = (comment or "").strip()[:500] or None if rating == -1 else None
     params = {
         "rating": rating,
         "rated_at": datetime.now(timezone.utc) if rating is not None else None,
+        "reason": clean_reason,
+        "comment": clean_comment,
         "id": conversation_id,
         "session_id": session_id,
     }

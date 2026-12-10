@@ -98,7 +98,13 @@ def log_interaction(
 _FEEDBACK_RATINGS: dict[str, Optional[int]] = {"up": 1, "down": -1, "none": None}
 
 
-def record_feedback(conversation_id: int, session_id: str, rating: str) -> bool:
+def record_feedback(
+    conversation_id: int,
+    session_id: str,
+    rating: str,
+    reason: Optional[str] = None,
+    comment: Optional[str] = None,
+) -> bool:
     """
     Save a helpful ("up"), not helpful ("down") or cleared ("none") rating.
 
@@ -111,6 +117,8 @@ def record_feedback(conversation_id: int, session_id: str, rating: str) -> bool:
         conversation_id,
         session_id,
         _FEEDBACK_RATINGS[rating],
+        reason=reason,
+        comment=comment,
     )
 
 

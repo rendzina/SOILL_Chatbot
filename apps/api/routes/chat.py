@@ -58,6 +58,8 @@ class FeedbackRequest(BaseModel):
     session_id: str = Field(..., min_length=1)
     message_id: int = Field(..., ge=1)
     rating: Literal["up", "down", "none"]
+    reason: Optional[str] = Field(default=None, max_length=100)
+    comment: Optional[str] = Field(default=None, max_length=500)
 
 
 class FeedbackResponseBody(BaseModel):
@@ -132,7 +134,13 @@ async def feedback(body: FeedbackRequest) -> FeedbackResponseBody:
     then only used from the event loop thread.
     """
     try:
-        found = record_feedback(body.message_id, body.session_id.strip(), body.rating)
+        found = record_feedback(
+            body.message_id,
+            body.session_id.strip(),
+            body.rating,
+            reason=body.reason,
+            comment=body.comment,
+        )
     except Exception as exc:
         logger.error("Failed to save feedback: %s", exc, exc_info=True)
         raise HTTPException(status_code=503, detail="Feedback could not be saved.") from exc

@@ -208,37 +208,6 @@ def parse_no_answer(text: str) -> tuple[bool, str]:
     return True, cleaned
 
 
-def _no_answer_message(client: Mistral, user_message: str) -> str:
-    """
-    Ask the model for a short, polite no-answer reply in the user's language
-    without providing any knowledge-base context (prevents improvisation).
-    """
-    prompt = (
-        "Reply in the exact same language as the user's message with one or two "
-        "short, polite sentences explaining that you cannot find enough "
-        "information in the SOILL knowledge base to answer their question. "
-        "Do not answer the question, do not guess, and do not include links."
-    )
-    try:
-        chat = client.chat.complete(
-            model=cfg.MISTRAL_CHAT_MODEL,
-            messages=[
-                SystemMessage(content=prompt),
-                UserMessage(content=user_message),
-            ],  # type: ignore[arg-type]
-            temperature=0.0,
-            max_tokens=100,
-        )
-        if chat and chat.choices:
-            content = chat.choices[0].message.content  # type: ignore[union-attr, index]
-            reply = _assistant_content_to_str(content).strip()
-            if reply:
-                return reply
-    except Exception:
-        pass
-    return DEFAULT_NO_ANSWER_MESSAGE
-
-
 def _mmr_indices(sim_q: np.ndarray, v_mat: np.ndarray, k: int, lam: float) -> list[int]:
     m = int(v_mat.shape[0])
     if m <= k:
@@ -292,7 +261,7 @@ def _assistant_content_to_str(content: Union[str, list, None]) -> str:
 
 def retrieve(
     client: Mistral, question: str, top_k: int
-) -> tuple[list[SourceRef], str, float]:
+) -> tuple[list[SourceRef], str]:
     n_vec = store_pg.count_chunks()
     if not n_vec:
         raise FileNotFoundError(
@@ -316,9 +285,7 @@ def retrieve(
     hits = store_pg.search_similar(q_flat, fetch_k)
     chunk_ids_order, hit_by_id = _deduped_chunk_ids_from_hits(hits)
     if not chunk_ids_order:
-        return [], "", 0.0
-
-    max_similarity = max((float(h["similarity"]) for h in hits), default=0.0)
+        return [], ""
 
     ch_ids_unique: list[str]
     if use_mmr and len(chunk_ids_order) > top_k:
@@ -379,7 +346,7 @@ def retrieve(
         context_lines.append(
             _format_context_line(n, base, label, text, public_url if is_public else None)
         )
-    return sources, "\n\n".join(context_lines), max_similarity
+    return sources, "\n\n".join(context_lines)
 
 
 def wants_living_lab_map(question: str) -> bool:
@@ -528,7 +495,7 @@ def answer_question(
 
     client: Mistral = emb.get_client()
     search_query = _retrieval_query(user_message, history)
-    sources, context_block, max_similarity = retrieve(client, search_query, k)
+    sources, context_block = retrieve(client, search_query, k)
     if not context_block:
         return RAGResult(
             answer=(
@@ -538,13 +505,6 @@ def answer_question(
             ),
             sources=[],
             top_k=k,
-        )
-    if max_similarity < cfg.RAG_MIN_SIMILARITY:
-        return RAGResult(
-            answer=_no_answer_message(client, user_message),
-            sources=[],
-            top_k=k,
-            no_answer=True,
         )
     user_block = f"Question: {user_message}\n\nContext:\n{context_block}"
     if wants_living_lab_map(search_query):

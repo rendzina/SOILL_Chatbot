@@ -913,6 +913,14 @@ function createFeedbackButton(iconHtml, label) {
   return button;
 }
 
+const FEEDBACK_DOWN_REASONS = [
+  "Incorrect or inaccurate",
+  "Incomplete answer",
+  "Off-topic or misunderstood",
+  "Missing or wrong source",
+  "Other",
+];
+
 function buildFeedbackControls(messageId, sessionId) {
   const group = document.createElement("div");
   group.className = "feedback";
@@ -930,12 +938,72 @@ function buildFeedbackControls(messageId, sessionId) {
   note.className = "feedback__note";
   note.setAttribute("role", "status");
 
+  const detailPanel = document.createElement("div");
+  detailPanel.className = "feedback-detail";
+  detailPanel.hidden = true;
+
+  const detailTitle = document.createElement("p");
+  detailTitle.className = "feedback-detail__title";
+  detailTitle.textContent = "What went wrong? (optional)";
+
+  const optionsWrap = document.createElement("div");
+  optionsWrap.className = "feedback-detail__options";
+
+  const otherBox = document.createElement("div");
+  otherBox.className = "feedback-detail__other";
+  otherBox.hidden = true;
+
+  const otherInput = document.createElement("textarea");
+  otherInput.className = "feedback-detail__input";
+  otherInput.rows = 2;
+  otherInput.maxLength = 500;
+  otherInput.placeholder = "Tell us more (do not include personal data)…";
+
+  const otherSend = document.createElement("button");
+  otherSend.type = "button";
+  otherSend.className = "feedback-detail__submit";
+  otherSend.textContent = "Send";
+
+  otherBox.append(otherInput, otherSend);
+  detailPanel.append(detailTitle, optionsWrap, otherBox);
+
   let current = "none";
   let busy = false;
 
   function showRating(rating) {
     upBtn.setAttribute("aria-pressed", String(rating === "up"));
     downBtn.setAttribute("aria-pressed", String(rating === "down"));
+  }
+
+  function resetDetailPanel() {
+    detailPanel.hidden = true;
+    otherBox.hidden = true;
+    otherInput.value = "";
+    optionsWrap.querySelectorAll(".feedback-detail__option").forEach((btn) => {
+      btn.setAttribute("aria-pressed", "false");
+    });
+  }
+
+  async function sendFeedback(rating, reason = null, comment = null) {
+    const payload = {
+      session_id: sessionId,
+      message_id: messageId,
+      rating,
+    };
+    if (reason) {
+      payload.reason = reason;
+    }
+    if (comment) {
+      payload.comment = comment;
+    }
+    const response = await fetch(`${apiBase}/api/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      throw new HttpError(response.status, "feedback not saved");
+    }
   }
 
   async function choose(clicked) {
@@ -948,21 +1016,17 @@ function buildFeedbackControls(messageId, sessionId) {
     upBtn.disabled = true;
     downBtn.disabled = true;
     try {
-      const response = await fetch(`${apiBase}/api/feedback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: sessionId,
-          message_id: messageId,
-          rating: next,
-        }),
-      });
-      if (!response.ok) {
-        throw new HttpError(response.status, "feedback not saved");
-      }
+      await sendFeedback(next);
       current = next;
       showRating(current);
-      note.textContent = next === "none" ? "" : "Thank you for your feedback.";
+      if (next === "down") {
+        resetDetailPanel();
+        detailPanel.hidden = false;
+        note.textContent = "";
+      } else {
+        resetDetailPanel();
+        note.textContent = next === "none" ? "" : "Thank you for your feedback.";
+      }
     } catch (_err) {
       note.textContent = "Feedback not sent. Please try again.";
     } finally {
@@ -972,11 +1036,63 @@ function buildFeedbackControls(messageId, sessionId) {
     }
   }
 
+  for (const reason of FEEDBACK_DOWN_REASONS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "feedback-detail__option";
+    btn.textContent = reason;
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", async () => {
+      optionsWrap.querySelectorAll(".feedback-detail__option").forEach((el) => {
+        el.setAttribute("aria-pressed", String(el === btn));
+      });
+      if (reason === "Other") {
+        otherBox.hidden = false;
+        otherInput.focus();
+        return;
+      }
+      otherBox.hidden = true;
+      if (busy) {
+        return;
+      }
+      busy = true;
+      try {
+        await sendFeedback("down", reason, null);
+        resetDetailPanel();
+        note.textContent = "Thank you for your feedback.";
+      } catch (_err) {
+        note.textContent = "Feedback not sent. Please try again.";
+      } finally {
+        busy = false;
+      }
+    });
+    optionsWrap.appendChild(btn);
+  }
+
+  otherSend.addEventListener("click", async () => {
+    if (busy) {
+      return;
+    }
+    const comment = otherInput.value.trim();
+    busy = true;
+    otherSend.disabled = true;
+    try {
+      await sendFeedback("down", "Other", comment || null);
+      resetDetailPanel();
+      note.textContent = "Thank you for your feedback.";
+    } catch (_err) {
+      note.textContent = "Feedback not sent. Please try again.";
+    } finally {
+      busy = false;
+      otherSend.disabled = false;
+    }
+  });
+
   upBtn.addEventListener("click", () => choose("up"));
   downBtn.addEventListener("click", () => choose("down"));
 
   group.append(label, upBtn, downBtn, note);
-  return group;
+  return { group, detailPanel };
 }
 
 function appendErrorMessage(text, message) {
@@ -1091,11 +1207,17 @@ function appendMessage(role, content, sources, suggestedQuestions, messageId, no
     });
 
     const feedbackSessionId = getSessionId();
+    let feedbackDetailPanel = null;
     if (messageId && feedbackSessionId) {
-      actions.appendChild(buildFeedbackControls(messageId, feedbackSessionId));
+      const feedbackControls = buildFeedbackControls(messageId, feedbackSessionId);
+      actions.appendChild(feedbackControls.group);
+      feedbackDetailPanel = feedbackControls.detailPanel;
     }
     actions.append(copyBtn, readBtn);
     div.appendChild(actions);
+    if (feedbackDetailPanel) {
+      div.appendChild(feedbackDetailPanel);
+    }
 
     if (sources && sources.length > 0) {
       div.appendChild(buildSourcesPanel(sources));
