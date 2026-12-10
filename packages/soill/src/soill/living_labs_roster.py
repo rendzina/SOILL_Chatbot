@@ -111,6 +111,9 @@ _PROJECTS: tuple[str, ...] = (
     "TRAILS4SOILS",
     "URSOILL",
 )
+# Public names for the intent check, which must pick filters from these lists.
+REGIONS: tuple[str, ...] = _REGIONS
+PROJECTS: tuple[str, ...] = _PROJECTS
 
 _LL_TOPIC = re.compile(r"\b(?:living[\s-]labs?|lls?)\b", re.IGNORECASE)
 _LIST_INTENT = re.compile(

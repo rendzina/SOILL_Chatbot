@@ -81,6 +81,9 @@ CHAT_HISTORY_RETRIEVAL_MAX_CHARS: int = max(
     400, int(os.environ.get("CHAT_HISTORY_RETRIEVAL_MAX_CHARS", "2000"))
 )
 
+# Ask the chat model to classify living-lab questions the keyword router misses.
+ROSTER_INTENT_ENABLED: bool = _env_bool("ROSTER_INTENT_ENABLED", True)
+
 RAG_MMR_ENABLED: bool = _env_bool("RAG_MMR_ENABLED", True)
 RAG_MMR_LAMBDA: float = min(
     1.0, max(0.0, float(os.environ.get("RAG_MMR_LAMBDA", "0.58")))

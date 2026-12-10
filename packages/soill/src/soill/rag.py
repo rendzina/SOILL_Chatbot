@@ -20,6 +20,7 @@ from mistralai.models import AssistantMessage, SystemMessage, UserMessage
 from . import config as cfg
 from . import embeddings as emb
 from . import living_labs_roster
+from . import roster_intent
 from . import store_pg
 from . import time_sensitive
 from .chat_history import ChatTurn
@@ -493,12 +494,30 @@ def answer_question(
 
     # Answer structured living-lab list and country/region/project filter
     # questions directly from the canonical CSV roster (no LLM hallucination).
-    roster_query = living_labs_roster.parse_roster_query(user_message, history)
-    if roster_query is not None and living_labs_roster.load_roster():
-        answer = living_labs_roster.format_roster_answer(**roster_query)
-        return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
-
     client: Mistral = emb.get_client()
+    # The model decides the intent first, so a topic filter such as "which labs
+    # work on cattle" is not turned into a full roster table by keyword matching.
+    # Roster filters are checked against the CSV values, so the table itself is
+    # still built deterministically. If the check fails, the keyword router runs.
+    intent = None
+    if cfg.ROSTER_INTENT_ENABLED and living_labs_roster.load_roster():
+        intent = roster_intent.classify(client, user_message, history)
+    if intent is not None:
+        if intent.action == roster_intent.ACTION_ROSTER_LIST:
+            answer = living_labs_roster.format_roster_answer(**intent.filters())
+            return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
+        if intent.action == roster_intent.ACTION_CLARIFY:
+            return RAGResult(
+                answer=roster_intent.clarify_answer(intent),
+                sources=[],
+                top_k=k,
+            )
+    else:
+        roster_query = living_labs_roster.parse_roster_query(user_message, history)
+        if roster_query is not None and living_labs_roster.load_roster():
+            answer = living_labs_roster.format_roster_answer(**roster_query)
+            return RAGResult(answer=answer, sources=_roster_sources(), top_k=k)
+
     search_query = _retrieval_query(user_message, history)
     sources, context_block = retrieve(client, search_query, k)
     if not context_block:
